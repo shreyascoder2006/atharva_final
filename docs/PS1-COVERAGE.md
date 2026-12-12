@@ -11,7 +11,7 @@
 | 5 | **Document exchange** | `pages/DocumentsPage.tsx`, `panel/SharedDocs.tsx`, `xray/*` | Upload, fingerprint, share by seat, access log; Document X-Ray reconciliation |
 | 6 | **Milestone updates by every party** | `lib/schedule.ts`, store actions, driver link | Driver confirms gate-in; broker secures LEO; forwarder files VGM and e-BL; lamps update for all seats |
 | 7 | **Notifications, reminders and exceptions** | `panel/kit.tsx` (NoticeBell), `store/collab.ts` notices | Bell in every header; exceptions blink; clicking jumps to the page |
-| 8 | **Integration with ERP and APIs** | `panel/ErpImport.tsx`, `pages/IntegrationsPage.tsx` | Connections: Tally, SAP B1, Zoho, Odoo, carrier T&T, and CSV import with column mapping; ULIP topology |
+| 8 | **Integration with ERP and APIs** | `panel/ErpImport.tsx`, `pages/IntegrationsPage.tsx` | Connections: Tally, SAP B1, Zoho, Odoo, carrier T&T, and CSV import with column mapping; ULIP topology. The Logi-Sys (Softlink) connector is designed in [the integration blueprint](strategy/INTEGRATION-BLUEPRINT.md) |
 | 9 | **Visibility and analytics** | `pages/CommandPage.tsx`, globe | Command center: 3D risk terrain, parallel coordinates, money Sankey; outside view globe |
 | 10 | **Payments and trust** | `lib/schedule.ts` `escrowStatus`, `pages/FinancialsPage.tsx` | Escrow released on proof; demurrage meter; Sankey of money through escrow |
 
@@ -22,6 +22,10 @@
 - **Driver magic link:** proof capture with no app install.
 - **Scope 3 and CBAM** reporting per leg.
 - **Guided path for judges:** seven steps across every seat, each verified against the record.
+
+## Taking it further
+
+How the build lands with Softlink Global and MSSIDC, and what a pilot adds (backend, Logi-Sys connector, programme seat, Marathi), is in [strategy/](strategy/README.md) and the [roadmap](ROADMAP.md).
 
 ## Honest limits
 

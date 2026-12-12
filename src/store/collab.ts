@@ -231,7 +231,9 @@ export interface Connector {
   name: string;
   kind: 'ERP' | 'Accounting' | 'TMS' | 'Carrier' | 'Spreadsheet';
   method: string;
-  status: 'connected' | 'available' | 'syncing';
+  /** `proposed`: designed but not built; shown with a link to its design, never "connected". */
+  status: 'connected' | 'available' | 'syncing' | 'proposed';
+  doc?: string;
   lastSync?: number;
   records?: number;
 }
@@ -243,6 +245,8 @@ const CONNECTORS: Connector[] = [
   { id: 'odoo', name: 'Odoo', kind: 'ERP', method: 'JSON-RPC', status: 'available' },
   { id: 'dcsa', name: 'Carrier track & trace', kind: 'Carrier', method: 'DCSA T&T 2.2 webhooks', status: 'connected', lastSync: Date.now() - 6 * 60_000, records: 31 },
   { id: 'csv', name: 'Excel / CSV upload', kind: 'Spreadsheet', method: 'Assisted import with column mapping', status: 'available' },
+  // Proposed, not built: see docs/strategy/INTEGRATION-BLUEPRINT.md. API scope is to be confirmed with Softlink.
+  { id: 'logisys', name: 'Logi-Sys (Softlink Global)', kind: 'TMS', method: 'Shared jobs by file exchange, then API', status: 'proposed', doc: 'https://github.com/vizsh/OneShipment/blob/main/docs/strategy/SOFTLINK-GLOBAL.md' },
 ];
 
 /* --- Store --------------------------------------------------------------------------- */
@@ -491,6 +495,14 @@ export const useCollab = create<CollabState>()(
       name: 'one-shipment.collab.v1',
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ persona: s.persona, requests: s.requests, tasks: s.tasks, docs: s.docs, notices: s.notices, orders: s.orders, connectors: s.connectors }),
+      // Connectors added after a browser first saved its state still appear.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<typeof current>;
+        const saved = p.connectors ?? current.connectors;
+        const proposed = CONNECTORS.filter((c) => c.status === 'proposed');
+        const kept = saved.map((c) => proposed.find((x) => x.id === c.id) ?? c);
+        return { ...current, ...p, connectors: [...kept, ...CONNECTORS.filter((c) => !kept.some((x) => x.id === c.id))] };
+      },
     },
   ),
 );

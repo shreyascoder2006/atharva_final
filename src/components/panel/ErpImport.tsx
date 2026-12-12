@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Check, FileSpreadsheet, Plug, RefreshCw, Upload } from 'lucide-react';
+import { ArrowRight, Check, FileSpreadsheet, FileText, Plug, RefreshCw, Upload } from 'lucide-react';
 
 import { useCollab, usePersona, type ImportedOrder } from '@/store/collab';
 import { useShipment } from '@/store/shipment';
@@ -40,9 +40,13 @@ export function ConnectorsPlate() {
               </div>
               <LampDot state={c.status === 'connected' ? 'green' : c.status === 'syncing' ? 'amber' : 'off'} blink={c.status === 'syncing'} />
             </div>
-            <div className="num text-[12px] text-subtle">{c.status === 'available' ? 'Not connected' : c.status === 'syncing' ? 'Syncing…' : `${c.records ?? 0} records · synced ${ago(c.lastSync)}`}</div>
+            <div className="num text-[12px] text-subtle">{c.status === 'proposed' ? 'Proposed: designed, not built' : c.status === 'available' ? 'Not connected' : c.status === 'syncing' ? 'Syncing…' : `${c.records ?? 0} records · synced ${ago(c.lastSync)}`}</div>
             <div className="mt-auto">
-              {c.id === 'csv' ? (
+              {c.status === 'proposed' ? (
+                <a href={c.doc} target="_blank" rel="noreferrer" className="key-btn !h-8 !text-[12px]">
+                  <FileText size={13} /> Read the integration plan
+                </a>
+              ) : c.id === 'csv' ? (
                 <a href="#import" className="key-btn !h-8 !text-[12px]">
                   <Upload size={13} /> Import a file
                 </a>

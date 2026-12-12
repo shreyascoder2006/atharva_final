@@ -1,0 +1,48 @@
+# Roadmap
+
+What is built, what comes next, and why. The partner context behind "Next" is in [strategy/](strategy/README.md).
+
+## Now: built in this repository
+
+| Area | State |
+| --- | --- |
+| Shared shipment record, schedule engine, lamps, escrow on proof | Built, tested |
+| Five seats with gated navigation and their own workbenches | Built, tested (`seats.test.ts`) |
+| Requests, quotes, award, task board, notices | Built |
+| Document X-Ray, SHA-256 chain of custody, shared files | Built |
+| Partner directory (45 synthetic providers) | Built |
+| Connectors: Tally, SAP B1, Zoho, Odoo, DCSA T&T, CSV; Logi-Sys listed as proposed | Simulated |
+| Command center, outside view, live views, WebGL landing | Built |
+| Autopilot with server-side Claude parsing and offline fallback | Built |
+| Storage | Browser only (localStorage) |
+
+## Next: pilot-ready (about 12 weeks)
+
+Driven by the [90-day pilot](strategy/PILOT-PLAN.md) with MSSIDC and Softlink.
+
+| # | Item | For | Notes |
+| --- | --- | --- | --- |
+| 1 | Backend: event store, projections, auth, organisations, invites | Everyone | Implements the `CollabTransport` seam; moves `lib/schedule.ts` to the server unchanged |
+| 2 | Logi-Sys file connector with a versioned mapping table | Softlink | [Blueprint §4–5](strategy/INTEGRATION-BLUEPRINT.md#4-field-mapping-shared-job) |
+| 3 | Proof back to Logi-Sys: status and evidence link | Softlink | Needs a Softlink write path |
+| 4 | Programme seat (read-only), cohort tags, consent, outcome dashboard | MSSIDC | [MSSIDC §4](strategy/MSSIDC.md#4-what-has-to-be-built-for-mssidc) |
+| 5 | Udyam number check and export-readiness checklist | MSSIDC | |
+| 6 | Marathi localisation | MSSIDC cohort | All seats, starting with exporter and driver |
+| 7 | Real-time sync between devices | Everyone | Server-sent events or WebSockets on the event stream |
+| 8 | Audit export per organisation | Everyone | |
+
+## Later
+
+| Item | Depends on |
+| --- | --- |
+| Logi-Sys webhooks or API instead of files | Softlink API |
+| Embedded module inside Logi-Sys / LogiTrack with SSO (Model B) | Pilot decision |
+| Component licence packaging: X-Ray, driver link, proof engine (Model C) | Pilot decision |
+| Small-parcel export route | Department of Posts, through MSSIDC |
+| Government feeds through authorised providers (e-Way bill, ICEGATE status, ULIP) | Access agreements |
+| Bank integration for real escrow or LC presentation | A bank partner |
+| Air freight and imports | Pilot results |
+
+## How to update this file
+
+Move an item from Next to Now when it is merged and tested; add a line to [CHANGELOG.md](../CHANGELOG.md); update the "What exists today" tables in the strategy files.

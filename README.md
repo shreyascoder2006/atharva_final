@@ -15,7 +15,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 ![Tests](https://img.shields.io/badge/tests-115%20passing-2FA866)
 ![PS1](https://img.shields.io/badge/LogiTHON%202026-Problem%20statement%201-2747B8)
 
-[**Explainer: who it is for and why**](docs/one-shipment-explainer.html) · [Architecture](docs/ARCHITECTURE.md) · [PS1 coverage](docs/PS1-COVERAGE.md) · [Seats and flows](docs/PERSONAS.md) · [Glossary](docs/DOMAIN.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Design system](DESIGN.md)
+[**Explainer: who it is for and why**](docs/one-shipment-explainer.html) · [**Partner strategy: Softlink Global and MSSIDC**](docs/strategy/README.md) · [All docs](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [PS1 coverage](docs/PS1-COVERAGE.md) · [Seats and flows](docs/PERSONAS.md) · [Glossary](docs/DOMAIN.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Design system](DESIGN.md)
 
 </div>
 
@@ -32,6 +32,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 - [What is in the build](#what-is-in-the-build)
 - [Tour](#tour)
 - [How it works](#how-it-works)
+- [Partners and go-to-market](#partners-and-go-to-market)
 - [Run it](#run-it)
 - [Repository layout](#repository-layout)
 - [Quality bar](#quality-bar)
@@ -97,7 +98,7 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 | **Requests and tasks** | Exporter RFQs to verified providers. Partner seats answer from their own inbox (quote, decline, question). Award opens a task; a five-column task board covers assign, acknowledge, progress, query and done. |
 | **Notifications** | A bell for each seat: exceptions, reminders, requests and updates, with read state. |
 | **Documents** | Document X-Ray (cross-document reconciliation with reasons), SHA-256 chain of custody, plus shared uploads fingerprinted in the browser, sharing for each seat and an access log. |
-| **Connections** | ERP connectors (Tally Prime, SAP B1, Zoho Books, Odoo, carrier DCSA T&T) and CSV/TSV import with automatic column mapping; any imported order becomes a freight request in one click. ULIP topology and the GLEC/CBAM carbon view. |
+| **Connections** | ERP connectors (Tally Prime, SAP B1, Zoho Books, Odoo, carrier DCSA T&T; Logi-Sys from Softlink Global listed as proposed) and CSV/TSV import with automatic column mapping; any imported order becomes a freight request in one click. ULIP topology and the GLEC/CBAM carbon view. |
 | **Partner directory** | 45 fictional providers with verified-credential badges (GSTIN, IEC, CHA licence, AEO, EORI) and match scores. |
 | **Outside view** | The photoreal NASA-imagery globe with every corridor, plus street-level 3D live views of six ports and two highways. |
 | **Shipment Autopilot** | Free text → parse (Claude, server-side) → plan → 14 compliance rules → provider matching → drafted requests. A ghost cursor drives the real UI, and nothing is sent without an approval. |
@@ -191,6 +192,25 @@ stateDiagram-v2
 
 More detail is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Partners and go-to-market
+
+One Shipment is designed to land with two Maharashtra organisations at opposite ends of the export:
+
+| | Who | Where One Shipment fits | Plan |
+| --- | --- | --- | --- |
+| **Softlink Global** | Mumbai logistics software company behind **Logi-Sys** (forwarding, transport, warehousing; LogiTrack, LogiBRIDGE) and organiser of LogiTHON | Logi-Sys runs *inside* the forwarder; One Shipment is the layer *between* the forwarder and everyone else on the job. A shared Logi-Sys job brings the exporter, broker, transporter and driver to one record, and every invited seat is a warm lead for Softlink. | [Connector → embedded module or component licence](docs/strategy/SOFTLINK-GLOBAL.md) |
+| **MSSIDC** | Maharashtra Small Scale Industries Development Corporation; State Nodal Agency for the World Bank-supported **RAMP** MSME programme; runs export workshops and Reverse Buyer-Seller Meets | Its programmes make MSMEs export-ready; One Shipment is the "first export desk" that turns a buyer meeting into a shipped, paid export, and reports the outcome with consent. | [Cohort seats, programme seat, outcome dashboard](docs/strategy/MSSIDC.md) |
+
+```mermaid
+flowchart LR
+  M["MSSIDC<br/>export-ready MSMEs"] --> R(("One Shipment<br/>neutral table"))
+  R <--> S["Softlink Logi-Sys<br/>forwarders · brokers · transporters"]
+  R -- "consented outcomes" --> M
+  R -- "invited partners" --> S
+```
+
+The full set: [joint play](docs/strategy/JOINT-PLAY.md), [integration blueprint](docs/strategy/INTEGRATION-BLUEPRINT.md) (event envelope, connector modes, field mapping, outcome reporting, security), [pitch playbook](docs/strategy/PITCH-PLAYBOOK.md), [90-day pilot](docs/strategy/PILOT-PLAN.md), and [sources and assumptions](docs/strategy/SOURCES.md). It is the team's plan; nothing in it is agreed with either organisation. What comes next is in the [roadmap](docs/ROADMAP.md).
+
 ## Run it
 
 ```bash
@@ -222,13 +242,15 @@ src/
     globe/ live/ twin/    the outside view, port and highway live views
     autopilot/ xray/ phone/ hud/ shell/ dash/
   autopilot/              parse, plan, compliance rules, matching, script, transport
-  store/                  shipment.ts (live shipment), collab.ts (multi-party, persisted)
+  store/                  shipment.ts (live shipment), collab.ts (multi-party), work.ts (each seat's book)
   lib/                    schedule engine, routes, command dataset, formatting
   data/                   shipment, fleet, providers, partners, portfolio (all synthetic)
 server/                   parseRequirement: Claude with zod structured output
-docs/                     explainer, architecture, PS1 coverage, personas, glossary, demo script
+docs/                     index, explainer, architecture, PS1 coverage, personas, glossary, demo script, roadmap
+  strategy/               Softlink Global and MSSIDC: profiles, joint play, integration blueprint, pitch, pilot, sources
 deliverables/             pitch deck, videos, narration
 PRODUCT.md  DESIGN.md     product context and the Signal-Box design system
+CHANGELOG.md              what changed, by date
 ```
 
 ## Quality bar

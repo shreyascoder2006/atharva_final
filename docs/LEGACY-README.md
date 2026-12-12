@@ -15,7 +15,7 @@ Zoom into a port or a road on the globe and it opens a **live view**: a full 3D 
 The app works like an operating system with seven dashboards. A grouped sidebar on the left switches between seven full-screen workspaces. Every page shares one dark navy and gold design. All of them share one client-side store, so an action in one workspace shows up in every other immediately. There is no backend: every interaction runs on pre-seeded demo data in the browser.
 
 - **Live prototype:** [round1atharva.vercel.app](https://round1atharva.vercel.app). This is the link on the pitch deck. It may lag behind the latest commit on this branch.
-- **Submission material** (deck, videos, presenter script) is in [`deliverables/`](deliverables/README.md).
+- **Submission material** (deck, videos, presenter script) is in [`deliverables/`](../deliverables/README.md).
 
 ---
 
@@ -292,7 +292,7 @@ The project grew in phases. The newest changes are first.
 
 ### Control Tower redesign
 
-The redesign started with an audit and ended with a photoreal globe and a decluttered HUD. The audit, before screenshots and measurements are in [`docs/redesign/AUDIT.md`](docs/redesign/AUDIT.md).
+The redesign started with an audit and ended with a photoreal globe and a decluttered HUD. The audit, before screenshots and measurements are in [`docs/redesign/AUDIT.md`](redesign/AUDIT.md).
 
 - **Audit.** An Impeccable design audit scored the old Control Tower 12/20. It measured screenshots at four viewports, label overlaps, draw calls, texture memory and the first frame.
 - **Ten more trade corridors (14 in all).** These cover the Pacific, the Americas, Australia, Africa and the Arctic:
@@ -320,7 +320,7 @@ The redesign started with an audit and ended with a photoreal globe and a declut
 ### Polish and submission
 
 - **UI polish.** Secondary text passes 4.5:1 contrast on every surface. Page headers are cleaner. Phones get a bottom tab bar. The Shipments table no longer clips, and it has an empty state for searches.
-- **Logithon 2026 deliverables.** A 12-slide deck (PPTX and PDF) with presenter notes, an 89-second explainer video, and a 3-minute narrated video combining the explainer with a walkthrough of the deck and prototype. All are in [`deliverables/`](deliverables/README.md).
+- **Logithon 2026 deliverables.** A 12-slide deck (PPTX and PDF) with presenter notes, an 89-second explainer video, and a 3-minute narrated video combining the explainer with a walkthrough of the deck and prototype. All are in [`deliverables/`](../deliverables/README.md).
 - **Project skills.** The Impeccable design skill and a set of motion-graphics skills live in `.claude/skills/`, for use with Claude Code.
 
 ### Earlier phases

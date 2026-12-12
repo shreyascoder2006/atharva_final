@@ -51,6 +51,33 @@ flowchart LR
   SR --> HUD[Globe HUD, Money, Documents, lever]
 ```
 
+## Seat gating and workbenches
+
+Each seat sees only its own pages and its own book of work.
+
+| Piece | File | What it does |
+| --- | --- | --- |
+| `SEAT_VIEWS`, `canSee`, `viewsFor` | `src/lib/routes.ts` | Which views each seat can open, and the seat's name for its workbench (`work` → Bookings, Filings, Fleet & trips, Orders & LCs) |
+| Guard | `useSeatSync` in `src/App.tsx` | A link to a view outside the seat lands on its route panel; runs on seat and view changes |
+| Nav | `shell/Sidebar.tsx`, `shell/CommandPalette.tsx` | Sidebar, tabs, palette and Alt+digit shortcuts list `viewsFor(persona)` only |
+| Role books | `src/data/books.ts` | Synthetic sailings, bookings, filings, trucks, trips and letters of credit |
+| Work store | `src/store/work.ts` | Role actions that return a refusal reason or `null`; persisted under `one-shipment.work.v1` |
+| Workbench | `components/pages/WorkPage.tsx` | One page per seat |
+| Book strip | `components/panel/BookStrip.tsx` | The seat's own figures and waiting items on its route panel desk |
+
+```mermaid
+flowchart LR
+  A["Seat action<br/>useWork.fileVgm"] --> G{"Gate<br/>allocation · truck docs ·<br/>e-Way bill · X-Ray · gate-in"}
+  G -- "reason" --> N["Refusal shown<br/>on the row"]
+  G -- "null, own book" --> B["Row stage moves<br/>notice to other seats"]
+  G -- "null, shared line" --> E["useShipment milestone<br/>submitVgm · confirmGateIn ·<br/>clearCustoms · issueEbl · presentLc"]
+  E --> ALL["Every seat's lamps,<br/>escrow and feed"]
+```
+
+Rows marked "Shared record" (`linked: true`) never keep their own stage. `useBookingStage`, `useFilingStage` and `useTripStage` derive it from the milestone engine's actuals, so the workbench and the route panel cannot disagree. Tests are in `src/lib/seats.test.ts`.
+
+How these map to external systems (Logi-Sys jobs, MSSIDC outcome reporting) is in [strategy/INTEGRATION-BLUEPRINT.md](strategy/INTEGRATION-BLUEPRINT.md).
+
 ## The schedule engine
 
 `buildSchedule` turns legs, milestone definitions and recorded actuals into a `Schedule` of planned and actual hours. Everything else is a pure function of `(schedule, hour)`:
