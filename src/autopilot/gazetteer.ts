@@ -27,6 +27,12 @@ export const PLACES: GazPlace[] = [
   { key: 'rajkot', name: 'Rajkot', aliases: ['rajkot'], region: 'Gujarat', regionCode: 'IN-GJ', country: 'IN', kind: 'city', locode: 'INRAJ' },
   { key: 'ahmedabad', name: 'Ahmedabad', aliases: ['ahmedabad'], region: 'Gujarat', regionCode: 'IN-GJ', country: 'IN', kind: 'city', locode: 'INAMD' },
   { key: 'pune', name: 'Pune', aliases: ['pune'], region: 'Maharashtra', regionCode: 'IN-MH', country: 'IN', kind: 'city', locode: 'INPNQ' },
+  { key: 'jaipur', name: 'Jaipur', aliases: ['jaipur'], region: 'Rajasthan', regionCode: 'IN-RJ', country: 'IN', kind: 'city', locode: 'INJAI', gateway: 'INMUN' },
+  { key: 'ludhiana', name: 'Ludhiana', aliases: ['ludhiana'], region: 'Punjab', regionCode: 'IN-PB', country: 'IN', kind: 'city', locode: 'INLUH', gateway: 'INMUN' },
+  { key: 'hyderabad', name: 'Hyderabad', aliases: ['hyderabad'], region: 'Telangana', regionCode: 'IN-TG', country: 'IN', kind: 'city', locode: 'INHYD', gateway: 'INNSA' },
+  { key: 'nagpur', name: 'Nagpur', aliases: ['nagpur'], region: 'Maharashtra', regionCode: 'IN-MH', country: 'IN', kind: 'city', locode: 'INNAG', gateway: 'INNSA' },
+  { key: 'coimbatore', name: 'Coimbatore', aliases: ['coimbatore'], region: 'Tamil Nadu', regionCode: 'IN-TN', country: 'IN', kind: 'city', locode: 'INCJB', gateway: 'INMAA' },
+  { key: 'tirupur', name: 'Tirupur', aliases: ['tirupur', 'tiruppur'], region: 'Tamil Nadu', regionCode: 'IN-TN', country: 'IN', kind: 'city', locode: 'INTUP', gateway: 'INMAA' },
   { key: 'delhi', name: 'New Delhi', aliases: ['new delhi', 'delhi'], region: 'Delhi', regionCode: 'IN-DL', country: 'IN', kind: 'city', locode: 'INDEL', gateway: 'INNSA' },
   {
     key: 'mumbai',

@@ -15,7 +15,8 @@
     "test": "vitest run",
     "smoke:autopilot": "node scripts/autopilot-smoke.cjs",
     "gen:dots": "node scripts/gen-globe-dots.mjs",
-    "gen:land": "node scripts/gen-land-paths.mjs"
+    "gen:land": "node scripts/gen-land-paths.mjs",
+    "export:data": "node scripts/export-synthetic-data.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -46,9 +47,11 @@
     "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^5.1.0",
     "d3-geo": "^3.1.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
+    "fflate": "^0.8.4",
     "globals": "^17.14.0",
     "ktx2-encoder": "0.5.4",
     "tailwindcss": "^4",

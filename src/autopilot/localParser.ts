@@ -160,7 +160,7 @@ export function localParse(text: string, answers: Answers = {}): ShipmentIntent 
     onCarriage = { options: BY_LOCODE[importPort.locode ?? '']?.onward ?? ['road'], chosen: null };
   }
   let warehousing: ShipmentIntent['warehousing'] = null;
-  if (/\b(store|storage|warehous\w*|stock)\b/.test(t.replace(/\bmy \w+ warehouse\b/, ''))) {
+  if (/\b(store|storage|warehous\w*|stock)\b/.test(t.replace(/\b(my|our|the) \w+ warehouse\b/, ''))) {
     services.push('destination_warehousing');
     const days = /\bfor\s+(\d+)\s*(days?|weeks?|months?)\b/.exec(t);
     const mult = days ? (days[2].startsWith('week') ? 7 : days[2].startsWith('month') ? 30 : 1) : 0;

@@ -176,12 +176,15 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
   if (chapter('first_mile')) {
     go('partners');
     tab('transporter', 'Transporters');
-    steps.push({ kind: 'type', target: T.partners.from, text: `${intent.origin?.name ?? ''}, ${originRegion}`, label: 'From' });
+    const from = `${intent.origin?.name ?? ''}, ${originRegion}`;
+    steps.push({ kind: 'type', target: T.partners.from, text: from, label: 'From' });
     steps.push({ kind: 'type', target: T.partners.to, text: placeLine(pol), label: 'To' });
     const caps: Capability[] = [oog ? 'odc_trailer' : 'container_20ft', ...(explosives ? (['imdg_class1'] as Capability[]) : [])];
     need(caps);
-    steps.push({ kind: 'type', target: T.partners.quantity, text: oog ? '1' : String(trucks), label: oog ? 'Consignment' : 'Trucks' });
-    const q: MatchQuery = { categories: ['transporter'], covers: ['IN-GJ', 'IN-MH'], needs: caps, prefers: controlled ? ['secure_escort', 'gps_sealed'] : [] };
+    const qty = oog ? '1' : String(trucks);
+    steps.push({ kind: 'type', target: T.partners.quantity, text: qty, label: oog ? 'Consignment' : 'Trucks' });
+    // The same coverage the directory works out from what was just typed, so every pick is a card on screen.
+    const q: MatchQuery = { ...queryFor('transporter', { from, to: placeLine(pol), needs: caps, quantity: qty }), prefers: controlled ? ['secure_escort', 'gps_sealed'] : [] };
     const cover = coverCapacity(match(q), oog ? 8 : trucks);
     pick(cover.allocations.map((a) => a.provider.id));
     steps.push({ kind: 'narrate', text: `${capacityLine(cover)} (${cover.allocations.map((a) => a.units).join(' + ')}).` });
@@ -309,11 +312,12 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
       steps.push({ kind: 'select', target: T.partners.onCarriageMode, value: plan.onCarriage, label: barge ? 'Barge (Seine)' : 'Road' });
       if (!answers.onCarriage && !intent.onCarriage?.chosen) steps.push({ kind: 'narrate', text: `You did not choose how to reach ${intent.destination?.name}; showing ${barge ? 'barge on the Seine' : 'road'}. Switch with the toggle any time.` });
       tab(barge ? 'barge' : 'transporter', barge ? 'Barge operators' : 'Transporters');
+      const to = `${intent.destination?.name}, ${intent.destination?.region ?? ''}`;
       steps.push({ kind: 'type', target: T.partners.from, text: placeLine(pod), label: 'From' });
-      steps.push({ kind: 'type', target: T.partners.to, text: `${intent.destination?.name}, ${intent.destination?.region ?? ''}`, label: 'To' });
+      steps.push({ kind: 'type', target: T.partners.to, text: to, label: 'To' });
       const caps: Capability[] = barge ? ['barge'] : [oog ? 'odc_trailer' : 'container_20ft'];
       need(caps);
-      const found = match({ categories: [barge ? 'barge' : 'transporter'], covers: ['FR-NOR', 'FR-IDF'], needs: caps, prefers: controlled ? ['secure', 'secure_escort'] : [] });
+      const found = match({ ...queryFor(barge ? 'barge' : 'transporter', { from: placeLine(pod), to, needs: caps, quantity: '' }), prefers: controlled ? ['secure', 'secure_escort'] : [] });
       const chosen = barge ? found.slice(0, 1).map((m) => ({ id: m.provider.id, n: 1 })) : coverCapacity(found, trucks || 8).allocations.map((a) => ({ id: a.provider.id, n: a.units }));
       pick(chosen.map((c) => c.id));
       gate({

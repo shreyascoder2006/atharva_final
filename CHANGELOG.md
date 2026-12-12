@@ -4,6 +4,16 @@ Notable changes to One Shipment, newest first. Commit hashes refer to `main` on 
 
 ## 2026-12-13
 
+### Synthetic data and ten autopilot scenarios
+- **Partner network:** 27 more fictional partners (72 in all), so briefs beyond the Paris demo find someone at every stage: truck fleets in Punjab, Rajasthan, Telangana, Vidarbha and Tamil Nadu and an owner-driver in Tirupur; hauliers in Hamburg, Berlin and Rotterdam; export brokers at Mundra and Chennai; import brokers at Hamburg, Rotterdam and Marseille-Fos; a Chennai forwarder and line; warehouses near Rotterdam, Hamburg, Rouen and Fos. The Paris demo's partners and truck split are unchanged.
+- **Places:** Jaipur, Ludhiana, Hyderabad, Nagpur, Coimbatore and Tirupur, with road distances, RTO series and GST state codes for the e-way bill, and Chennai's ICEGATE port code.
+- **Every stage searches like the page:** first-mile and on-carriage now take their coverage from the text they type, as the directory page does, instead of always Gujarat–Maharashtra and Normandy–Paris.
+- **Invoice:** the demo Tally invoice's lines, rates and buyer follow the cargo type and destination country (the defence demo is unchanged).
+- **Parser:** "from our Ludhiana warehouse" is the origin, not a storage request.
+- **[Ten scenarios](docs/SCENARIOS.md)** (`src/autopilot/scenarios.ts`), under **More scenarios** in the autopilot chat. Each plays the whole story offline; a test checks every one opens exactly its planned gates, asks someone at each, picks only partners the page shows, and replays every partner screen.
+- **Excel:** `npm run export:data` writes every synthetic dataset to [`data/synthetic/`](data/synthetic/README.md) (14 workbooks).
+- 1 new test (184 total).
+
 ### Autopilot replay: every partner screen can be seen
 - **Pace:** 1× now plays every step at 1.8 times its raw timing (`PACE` in `store.ts`, from reference commit 626f685, without its voice assistant), so each partner portal stays on screen for about ten seconds. 0.25× joins the speed switch and `?speed=`.
 - **Tally:** after the import the replay scrolls to the invoice and holds it, instead of moving on within a second.

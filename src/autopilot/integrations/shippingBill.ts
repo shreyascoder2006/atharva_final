@@ -55,7 +55,7 @@ export interface ShippingBillView {
 }
 
 /** ICEGATE location codes for the demo's ports: the UN/LOCODE plus the site digit. */
-export const PORT_CODE: Record<string, string> = { INNSA: 'INNSA1', INMUN: 'INMUN1', INPAV: 'INPAV1', INBOM: 'INBOM1' };
+export const PORT_CODE: Record<string, string> = { INNSA: 'INNSA1', INMUN: 'INMUN1', INPAV: 'INPAV1', INBOM: 'INBOM1', INMAA: 'INMAA1' };
 
 const shared = (label: string, value: string): PortalField => ({ label, value, state: 'shared' });
 const withheld = (label: string, value = 'Released when you are appointed'): PortalField => ({ label, value, state: 'withheld' });

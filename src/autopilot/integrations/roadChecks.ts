@@ -30,7 +30,7 @@ const DAY = 86_400_000;
 const fmt = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /** RTO codes near each Gujarat/Maharashtra city in the demo network. */
-const RTO: Record<string, string> = { Rajkot: 'GJ 03', Morbi: 'GJ 36', Jamnagar: 'GJ 10', Ahmedabad: 'GJ 01', Bhiwandi: 'MH 04', 'Navi Mumbai': 'MH 43', Vapi: 'GJ 15', Gondal: 'GJ 03' };
+const RTO: Record<string, string> = { Rajkot: 'GJ 03', Morbi: 'GJ 36', Jamnagar: 'GJ 10', Ahmedabad: 'GJ 01', Bhiwandi: 'MH 04', 'Navi Mumbai': 'MH 43', Vapi: 'GJ 15', Gondal: 'GJ 03', Ludhiana: 'PB 10', Karnal: 'HR 05', Jaipur: 'RJ 14', Hyderabad: 'TS 09', Nagpur: 'MH 31', Coimbatore: 'TN 38', Chennai: 'TN 01', Tirupur: 'TN 39' };
 
 /**
  * VAHAN-style checks for up to `count` of the trucks a transporter assigned. Plates use
@@ -62,7 +62,7 @@ export function vehicleChecks(record: OutboundRequest, now: number, count = 3): 
 }
 
 /** Approximate road distances between the demo's origins and ports, in km. */
-const ROAD_KM: Record<string, number> = { 'INRAJ-INNSA': 850, 'INAMD-INNSA': 540, 'INPNQ-INNSA': 130, 'INDEL-INNSA': 1420, 'INRAJ-INMUN': 290, 'INRAJ-INPAV': 230, 'INAMD-INMUN': 330 };
+const ROAD_KM: Record<string, number> = { 'INRAJ-INNSA': 850, 'INAMD-INNSA': 540, 'INPNQ-INNSA': 130, 'INDEL-INNSA': 1420, 'INRAJ-INMUN': 290, 'INRAJ-INPAV': 230, 'INAMD-INMUN': 330, 'INJAI-INMUN': 800, 'INLUH-INMUN': 1250, 'INHYD-INNSA': 720, 'INNAG-INNSA': 830, 'INCJB-INMAA': 500, 'INTUP-INMAA': 460 };
 
 export function roadKm(from: string | null | undefined, to: string | null | undefined): number | null {
   if (!from || !to) return null;
@@ -90,7 +90,7 @@ export interface EwayBill {
 }
 
 /** GST state codes for the demo's ports of export. */
-const STATE_CODE: Record<string, string> = { Maharashtra: '27 · Maharashtra', Gujarat: '24 · Gujarat' };
+const STATE_CODE: Record<string, string> = { Maharashtra: '27 · Maharashtra', Gujarat: '24 · Gujarat', 'Tamil Nadu': '33 · Tamil Nadu' };
 
 export function ewayBill(opts: { intent: ShipmentIntent; invoice: ImportedInvoice | null; record: OutboundRequest; vehicles: VehicleCheck[]; licenceHeld: boolean }): EwayBill {
   const { intent, invoice, record, vehicles, licenceHeld } = opts;

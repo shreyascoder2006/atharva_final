@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ArrowUp, Loader2, Play } from 'lucide-react';
 
 import { EXAMPLES } from '@/autopilot/golden';
+import { SCENARIOS } from '@/autopilot/scenarios';
 import { parseRequirement } from '@/autopilot/parseRequirement';
 import { useAutopilot } from '@/autopilot/store';
 import { bootDemo } from './boot';
@@ -92,6 +93,24 @@ function EmptyState({ onPick }: { onPick: (t: string) => void }) {
           </button>
         ))}
       </div>
+      <details className="group mt-3" data-testid="scenario-list">
+        <summary className="cursor-pointer list-none text-[12px] font-semibold text-ink marker:hidden">
+          <span className="group-open:hidden">More scenarios ({SCENARIOS.length})</span>
+          <span className="hidden group-open:inline">Hide scenarios</span>
+        </summary>
+        <ul className="mt-2 space-y-1">
+          {SCENARIOS.map((s) => (
+            <li key={s.id}>
+              <button data-scenario={s.id} onClick={() => onPick(s.prompt)} title={s.prompt} className="block w-full rounded-lg px-3 py-1.5 text-left transition-colors hover:bg-slate-900/[0.04]">
+                <span className="block text-[12px] leading-snug text-ink">{s.title}</span>
+                <span className="block text-[11px] text-subtle">
+                  {s.route} · {s.cargo}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
       <button className="mt-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-cobalt hover:underline" onClick={() => bootDemo()}>
         <Play size={12} /> Or watch the demo mission
       </button>

@@ -156,6 +156,23 @@ const USD = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2,
 /** The demo's exchange rate. A demo value, not a published rate. */
 export const DEMO_FX = 84.1;
 
+/** Demo invoice lines by cargo type: two lots, with indicative USD rates per tonne. Invented. */
+export const INVOICE_LINES: Record<ShipmentIntent['cargoCategory'], [{ label: string; rate: number }, { label: string; rate: number }]> = {
+  defence_military: [{ label: 'assemblies', rate: 4200 }, { label: 'spares and tooling', rate: 2800 }],
+  explosives: [{ label: 'cartridges', rate: 3600 }, { label: 'boosters and accessories', rate: 2900 }],
+  pharma: [{ label: 'batch A', rate: 18500 }, { label: 'batch B', rate: 16200 }],
+  perishable: [{ label: 'grade A', rate: 6400 }, { label: 'grade B', rate: 5100 }],
+  hazardous: [{ label: 'in drums', rate: 2450 }, { label: 'in IBC totes', rate: 2150 }],
+  general: [{ label: 'lot 1', rate: 3100 }, { label: 'lot 2', rate: 2600 }],
+};
+
+/** Fictional buyers by destination country, so the invoice matches the brief. */
+export const BUYERS: Record<string, { name: string; country: string }> = {
+  FR: { name: 'Ateliers Lutèce Industrie SAS (demo)', country: 'France' },
+  DE: { name: 'Hanse Werkstoff Import GmbH (demo)', country: 'Germany' },
+  NL: { name: 'Maasland Trading B.V. (demo)', country: 'Netherlands' },
+};
+
 /**
  * A fictional Tally XML export of this brief's commercial invoice, in TallyPrime's
  * voucher-export shape. Two lines, split 64/36 by weight; demo prices; demo buyer.
@@ -166,16 +183,18 @@ export function sampleTallyXml(intent: ShipmentIntent, answers: Answers = {}, is
   const what = intent.commodity.replace(/^\w/, (c) => c.toUpperCase());
   const a = Math.round(tonnes * 0.64);
   const b = Math.max(0, tonnes - a);
+  const [first, second] = INVOICE_LINES[intent.cargoCategory];
   const lines = [
-    { name: `${what}, assemblies${controlled ? ' (controlled)' : ''}`, qty: a, rate: 4200 },
-    { name: `${what}, spares and tooling${controlled ? ' (controlled)' : ''}`, qty: b, rate: 2800 },
+    { name: `${what}, ${first.label}${controlled ? ' (controlled)' : ''}`, qty: a, rate: first.rate },
+    { name: `${what}, ${second.label}${controlled ? ' (controlled)' : ''}`, qty: b, rate: second.rate },
   ].filter((l) => l.qty > 0);
   const d = new Date(issuedAt);
   const ymd = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
   const fy = d.getUTCMonth() >= 3 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
   const voucherNo = `SPS/EXP/${String(fy).slice(2)}-${String(fy + 1).slice(2)}/0142`;
-  const buyer = intent.destination?.country === 'FR' ? 'Ateliers Lutèce Industrie SAS (demo)' : 'Overseas Buyer Ltd (demo)';
-  const country = intent.destination?.country === 'FR' ? 'France' : (intent.destination?.name ?? 'Overseas');
+  const known = BUYERS[intent.destination?.country ?? ''];
+  const buyer = known?.name ?? 'Overseas Buyer Ltd (demo)';
+  const country = known?.country ?? intent.destination?.name ?? 'Overseas';
   const amt = (usd: number) => `$ ${USD(usd)} @ ₹ ${DEMO_FX.toFixed(2)}/$ = ₹ ${INR(usd * DEMO_FX)}`;
   const total = lines.reduce((s, l) => s + l.qty * l.rate, 0);
   const items = lines

@@ -12,7 +12,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-1c2321?logo=typescript&logoColor=3178C6)
 ![Three.js](https://img.shields.io/badge/WebGL-three.js%20%2B%20R3F-1c2321?logo=threedotjs&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-1c2321?logo=vite&logoColor=FFD62E)
-![Tests](https://img.shields.io/badge/tests-183%20passing-2FA866)
+![Tests](https://img.shields.io/badge/tests-184%20passing-2FA866)
 ![PS1](https://img.shields.io/badge/LogiTHON%202026-Problem%20statement%201-2747B8)
 
 [**Explainer: who it is for and why**](docs/one-shipment-explainer.html) · [**Partner strategy: Softlink Global and MSSIDC**](docs/strategy/README.md) · [All docs](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [PS1 coverage](docs/PS1-COVERAGE.md) · [Seats and flows](docs/PERSONAS.md) · [Glossary](docs/DOMAIN.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Design system](DESIGN.md)
@@ -106,7 +106,7 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 | **Money** | A cash forecast, escrow released step by step on proof, a what-if on delay cost, cost per shipment and an invoice ledger. See [currency rules](#money-and-currency). |
 | **Connections** | A switchboard showing which source supplies which fact on the shared record: Tally Prime, SAP Business One, Zoho Books, Odoo, carrier track and trace, spreadsheet upload and five ULIP feeds (Logi-Sys from Softlink Global is listed as designed, not built). CSV/TSV import with column mapping turns an order into a freight request. The carbon planner prices greener legs and fills in the CBAM statement. |
 | **Notifications** | A bell for each seat: exceptions, reminders, requests and updates, with read state. |
-| **Partner directory** | 45 fictional providers with verified-credential badges (GSTIN, IEC, CHA licence, AEO, EORI) and match scores. |
+| **Partner directory** | 72 fictional providers in India, France, Germany and the Netherlands, with verified-credential badges (GSTIN, IEC, CHA licence, AEO, EORI) and match scores. |
 | **Outside view** | The photoreal NASA-imagery globe with every corridor and three cameras (corridor, chase, overhead). A watch panel gives speed, local time at the box and the waters ahead with arrival times and synthetic conditions. Street-level 3D live views of six ports and two highways. |
 | **Shipment Autopilot** | Free text → parse (Claude, server-side) → plan → 14 compliance rules → provider matching → drafted requests. A ghost cursor drives the real UI, and nothing is sent without an approval. |
 | **Partner portals in the replay** | After each approved send, the replay cuts to the partner's own (fictional, labelled) system: **Kathiawar Haul · Dispatch Desk** with a lorry-receipt draft per truck and an LR number range; **Arvind Clearing House · Clearance Desk** with the shipping bill draft (port `INNSA1`, items, licences, JSON as received); **Orion Line · Booking Portal** with DCSA Track & Trace events and `22G1` containers. A skipped gate opens no portal. |
@@ -273,8 +273,9 @@ npm run dev            # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Typecheck, then production build to `dist/` |
-| `npm test` | 183 Vitest tests: schedule engine, autopilot, glossary, partner portals, connectors, server routes, routes, finance, currency, conditions, start page |
+| `npm test` | 184 Vitest tests: schedule engine, autopilot, glossary, partner portals, connectors, server routes, routes, finance, currency, conditions, start page |
 | `npm run lint` | ESLint, including the rule that keeps the Anthropic SDK out of the browser |
+| `npm run export:data` | Write every synthetic dataset to Excel in `data/synthetic/` (14 workbooks) |
 | `npm run smoke:autopilot` | Playwright smoke run (needs `playwright` and Chromium): all six gates, the three partner portals, Tally import, sailings, truck checks and email; then a run that skips the transporter gate and must open no road portal or truck checks |
 
 No key is needed: every connector has a labelled fallback, so the demo always works. To turn on the live paths, give the **dev server** these, exported in your shell or in a `.env` file (copy [`.env.example`](.env.example); `.env` is gitignored):
@@ -319,7 +320,7 @@ CHANGELOG.md              what changed, by date
 ## Quality bar
 
 - **Types:** TypeScript strict, `tsc -b` clean.
-- **Tests:** 183 passing (`vitest`).
+- **Tests:** 184 passing (`vitest`).
 - **Lint:** 0 errors.
 - **Design:** the Signal-Box Route Panel system in [`DESIGN.md`](DESIGN.md).
   - Enamel ground, graphite type and lamp colours.

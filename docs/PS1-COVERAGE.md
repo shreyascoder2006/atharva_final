@@ -4,7 +4,7 @@
 
 | # | The PS asks for | Where it is | How to see it |
 | --- | --- | --- | --- |
-| 1 | **Discovery of logistics service providers** | `pages/PartnersPage.tsx`, `autopilot/ProviderDirectory.tsx`, `data/providers.ts` | Partner directory: 45 providers across six categories, filters, match scores, verified badges (GSTIN, IEC, CHA licence, AEO, EORI) |
+| 1 | **Discovery of logistics service providers** | `pages/PartnersPage.tsx`, `autopilot/ProviderDirectory.tsx`, `data/providers.ts` | Partner directory: 72 providers across six categories, filters, match scores, verified badges (GSTIN, IEC, CHA licence, AEO, EORI) |
 | 2 | **Service requests and quotations** | `pages/RequestsPage.tsx`, `pages/BidRoom.tsx`, `store/collab.ts` | As exporter: Requests → New service request → invite → send. As broker: answer from the inbox. As exporter: compare and award |
 | 3 | **Matching requirements to providers** | `autopilot/matching.ts`, `autopilot/planner.ts` | Request form suggests providers by score; Autopilot matches every leg |
 | 4 | **Collaborative workspace** | `pages/DeskPage.tsx`, `panel/RoutePanel.tsx`, `pages/TaskBoard.tsx`, `pages/CommsPage.tsx` | Every seat's route panel desk; Requests → Tasks board with five statuses |

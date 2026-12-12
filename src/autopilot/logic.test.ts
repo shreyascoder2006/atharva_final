@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { PROVIDERS } from '@/data/providers';
+import { PROVIDER_BY_ID, PROVIDERS, type Capability } from '@/data/providers';
 import { evaluate } from './compliance/engine';
+import { NEEDS, queryFor } from './directory';
 import { DEMO_EXPORTER } from './compliance/rules';
 import { EXAMPLES, GOLDEN_INTENT, GOLDEN_TEXT } from './golden';
 import { applyAnswers, comparable, localParse, parseQuantity } from './localParser';
 import { capacityLine, coverCapacity, match } from './matching';
 import { plan, questions } from './planner';
+import { SCENARIOS } from './scenarios';
 import { buildScript, firstUngatedSend } from './script';
 import { T } from './targets';
-import { GATE_IDS, ShipmentIntentSchema } from './types';
+import { GATE_IDS, ShipmentIntentSchema, type ProviderCategory } from './types';
 
 describe('localParser', () => {
   it('parses the golden sentence exactly', () => {
@@ -34,16 +36,48 @@ describe('localParser', () => {
       expect(s.steps.some((x) => x.kind === 'click' && x.target === T.compliance.tally), t).toBe(true);
     }
   });
+  it('plays every scenario offline: all partner screens, every gate asked, every pick on screen', () => {
+    expect(SCENARIOS.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
+    for (const sc of SCENARIOS) {
+      const intent = localParse(sc.prompt);
+      expect(intent.missing.filter((m) => ['commodity', 'quantity', 'origin', 'destination', 'mainMode'].includes(m)), sc.id).toEqual([]);
+      const s = buildScript(intent, { cargoForm: 'container', containsExplosives: false, incoterm: 'CIF' });
+      const shown = s.steps.flatMap((x) => (x.kind === 'portal' ? [`portal:${x.portal}`] : x.kind === 'connector' ? [`connector:${x.id}`] : x.kind === 'sailings' ? ['sailings'] : []));
+      expect(shown, sc.id).toEqual(['portal:road', 'connector:road_checks', 'portal:customs', 'sailings', 'portal:ocean', 'connector:email']);
+      // Every stage the plan has asks someone, and only the gates it plans.
+      const planned = s.plan.stages.flatMap((st) => st.gates);
+      const asked = s.steps.flatMap((x) => (x.kind === 'approve' ? [x.gate] : []));
+      expect(asked, sc.id).toEqual(planned);
+      for (const st of s.steps) if (st.kind === 'approve') expect(st.request.recipients.length, `${sc.id} · ${st.gate}`).toBeGreaterThan(0);
+      // Replay the directory page's filters: a tab change clears them, as PartnersPage does.
+      let ws = { category: 'transporter' as ProviderCategory, from: '', to: '', needs: [] as Capability[], quantity: '' };
+      for (const st of s.steps) {
+        if (st.kind === 'ensure' && st.target === T.partners.tab) ws = { category: st.value as ProviderCategory, from: '', to: '', needs: [], quantity: '' };
+        else if (st.kind === 'type' && st.target === T.partners.from) ws.from = st.text;
+        else if (st.kind === 'type' && st.target === T.partners.to) ws.to = st.text;
+        else if (st.kind === 'type' && st.target === T.partners.quantity) ws.quantity = st.text;
+        else if (st.kind === 'select' && st.target === T.partners.need && NEEDS[ws.category].includes(st.value as Capability)) ws.needs = [...ws.needs, st.value as Capability];
+        else if (st.kind === 'click' && st.target.startsWith('partners.select.')) {
+          const id = st.target.slice('partners.select.'.length);
+          expect(match(queryFor(ws.category, ws)).map((m) => m.provider.id), `${sc.id} · ${id}`).toContain(id);
+        }
+      }
+    }
+  });
   it('asks no approval to send to no one, and stores only where the directory has a warehouse', () => {
     for (const t of EXAMPLES) {
       const s = buildScript(localParse(t), { cargoForm: 'container', containsExplosives: false, incoterm: 'CIF' });
       for (const st of s.steps) if (st.kind === 'approve') expect(st.request.recipients.length, `${t} · ${st.gate}`).toBeGreaterThan(0);
     }
     expect(buildScript(GOLDEN_INTENT).requests.warehousing?.recipients.map((r) => r.id)).toEqual(['wh-gennevilliers', 'wh-roissy']);
-    // The demo directory has no warehouse near Rotterdam: the replay says so instead of picking a Paris one.
+    // Storage is asked of warehouses where the goods land, not the Paris ones.
     const rotterdam = buildScript(localParse(EXAMPLES[2]), { cargoForm: 'container', containsExplosives: false, incoterm: 'CIF' });
-    expect(rotterdam.requests.warehousing).toBeUndefined();
-    expect(rotterdam.steps.some((x) => x.kind === 'narrate' && x.text.startsWith('Secure storage') && x.text.includes('nothing is sent'))).toBe(true);
+    expect(rotterdam.requests.warehousing?.recipients.map((r) => PROVIDER_BY_ID[r.id].country)).toEqual(['NL', 'NL']);
+    // Where nobody covers a leg, the replay says so and opens no gate.
+    const nowhere = buildScript({ ...localParse(EXAMPLES[2]), warehousing: { region: 'Berlin region (Berlin)', nearFactory: false, durationDays: 30 } }, { cargoForm: 'container', containsExplosives: false, incoterm: 'CIF' });
+    expect(nowhere.requests.warehousing).toBeUndefined();
+    expect(nowhere.steps.some((x) => x.kind === 'narrate' && x.text.startsWith('Secure storage') && x.text.includes('nothing is sent'))).toBe(true);
   });
   it('reads units: t, tons, tonnes, MT, kg', () => {
     expect(parseQuantity('1000 tons')).toBe(1000);
@@ -128,9 +162,9 @@ describe('compliance', () => {
 });
 
 describe('providers and matching', () => {
-  it('has 40–60 fictional providers across six categories', () => {
-    expect(PROVIDERS.length).toBeGreaterThanOrEqual(40);
-    expect(PROVIDERS.length).toBeLessThanOrEqual(60);
+  it('has 60–90 fictional providers across six categories', () => {
+    expect(PROVIDERS.length).toBeGreaterThanOrEqual(60);
+    expect(PROVIDERS.length).toBeLessThanOrEqual(90);
     expect(new Set(PROVIDERS.map((p) => p.category)).size).toBe(6);
     expect(new Set(PROVIDERS.map((p) => p.id)).size).toBe(PROVIDERS.length);
     expect(PROVIDERS.filter((p) => p.kind === 'driver').every((p) => /DEMO/.test(p.vehicleNo ?? ''))).toBe(true);
