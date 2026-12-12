@@ -4,6 +4,10 @@ Notable changes to One Shipment, newest first. Commit hashes refer to `main` on 
 
 ## 2026-12-13
 
+### Glossary and production gaps
+- **Glossary:** 119 terms in ten categories (`src/data/glossary.ts`), each in plain words with where it appears in the prototype. Opened from a book icon in every page header, the outside view's bar, the landing nav and sign-in, the `?` key, or the command palette, where every term is searchable. Tested in `glossary.test.ts`.
+- **[docs/PRODUCTION-GAPS.md](docs/PRODUCTION-GAPS.md):** what the prototype fakes today, and a plan for compliance, report generation and automated decisions in real use, with a phased order of work.
+
 ### Interface rebuild
 - **Route panel:** a lit 3D scale model of the whole corridor (`components/stage/`) with a factory, two ports, a ship, a train and trucks, driven by the same schedule as everything else. Pick a station, follow the box or play the journey. `RouteStrip` is the fallback without WebGL.
 - **Command center:** delay risk for every shipment over the next 14 days as a 3D board, switchable to likely cost or a view from above, linked to the curves below it.

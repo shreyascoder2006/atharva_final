@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Fuel, Landmark, MessageSquareReply, ShieldAlert, Ship, Truck as TruckIcon, Upload } from 'lucide-react';
 
 import { NoticeBell, PanelClock, Plate, SeatMenu } from '@/components/panel/kit';
+import { GlossaryButton } from '@/components/shell/Glossary';
 import { LampDot, type LampState } from '@/components/panel/RoutePanel';
 import { BOOKING_STAGES, FILING_STAGES, SAILINGS, TRIP_STAGES, FLAGSHIP_REF, type Booking, type Filing, type LetterOfCredit, type Sailing, type Trip, type Truck } from '@/data/books';
 import { usePersona } from '@/store/collab';
@@ -43,7 +44,8 @@ function Head({ title, body }: { title: string; body: string }) {
       </div>
       <div className="flex items-center gap-2">
         <PanelClock />
-        <NoticeBell />
+        <GlossaryButton />
+            <NoticeBell />
         <SeatMenu />
       </div>
     </header>

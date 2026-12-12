@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Earth, FileCheck2, Handshake, Inbox, LayoutPanelTop, BriefcaseBusiness, Leaf, Radar, MessagesSquare, Package, Search, Ship, Truck, Video, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpenText, Earth, FileCheck2, Handshake, Inbox, LayoutPanelTop, BriefcaseBusiness, Leaf, Radar, MessagesSquare, Package, Search, Ship, Truck, Video, Wallet, type LucideIcon } from 'lucide-react';
+import { GLOSSARY } from '@/data/glossary';
+import { useGlossary } from '@/store/glossary';
 import { create } from 'zustand';
 
 import { FLEET } from '@/data/fleet';
@@ -33,7 +35,7 @@ const VIEW_ICON: Record<ViewId, LucideIcon> = {
 
 interface Item {
   id: string;
-  group: 'Workspaces' | 'Shipments' | 'Live views';
+  group: 'Workspaces' | 'Shipments' | 'Live views' | 'Glossary';
   icon: LucideIcon;
   title: string;
   sub: string;
@@ -138,6 +140,25 @@ function Palette({ onClose }: { onClose: () => void }) {
         keywords: `${v.name} ${v.sub} ${v.code ?? ''} live view 3d ${v.kind}`,
         run: () => st().enterLive(v.id),
       })),
+      {
+        id: 'glossary',
+        group: 'Glossary' as const,
+        icon: BookOpenText,
+        title: 'Open the glossary',
+        sub: `${GLOSSARY.length} terms in plain words`,
+        keywords: 'glossary terms meaning help definitions words',
+        run: () => useGlossary.getState().show(),
+      },
+      // Every term is searchable here too, and opens the glossary at its entry.
+      ...GLOSSARY.map((t) => ({
+        id: `term:${t.id}`,
+        group: 'Glossary' as const,
+        icon: BookOpenText,
+        title: t.term,
+        sub: t.full ?? t.meaning,
+        keywords: `${t.term} ${t.full ?? ''} glossary meaning`,
+        run: () => useGlossary.getState().show(t.id),
+      })),
     ];
   }, []);
 
@@ -146,7 +167,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     const hit = items.filter((it) => terms.every((t) => it.keywords.toLowerCase().includes(t) || it.title.toLowerCase().includes(t)));
     if (terms.length) return hit.slice(0, 40);
     // Nothing typed: every workspace and live view, and the live shipments first.
-    return [...items.filter((it) => it.group === 'Workspaces'), ...items.filter((it) => it.group === 'Shipments').slice(0, 5), ...items.filter((it) => it.group === 'Live views')];
+    return [...items.filter((it) => it.group === 'Workspaces'), ...items.filter((it) => it.group === 'Shipments').slice(0, 5), ...items.filter((it) => it.group === 'Live views'), ...items.filter((it) => it.id === 'glossary')];
   }, [items, q]);
 
   const run = (it: Item | undefined) => {

@@ -12,7 +12,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-1c2321?logo=typescript&logoColor=3178C6)
 ![Three.js](https://img.shields.io/badge/WebGL-three.js%20%2B%20R3F-1c2321?logo=threedotjs&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-1c2321?logo=vite&logoColor=FFD62E)
-![Tests](https://img.shields.io/badge/tests-175%20passing-2FA866)
+![Tests](https://img.shields.io/badge/tests-180%20passing-2FA866)
 ![PS1](https://img.shields.io/badge/LogiTHON%202026-Problem%20statement%201-2747B8)
 
 [**Explainer: who it is for and why**](docs/one-shipment-explainer.html) · [**Partner strategy: Softlink Global and MSSIDC**](docs/strategy/README.md) · [All docs](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [PS1 coverage](docs/PS1-COVERAGE.md) · [Seats and flows](docs/PERSONAS.md) · [Glossary](docs/DOMAIN.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Design system](DESIGN.md)
@@ -93,6 +93,7 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 | Area | What it does |
 | --- | --- |
 | **Landing page** | A scroll-driven run through one export on a 3D scale model at night. Scrolling moves the container through booking, road, customs, sea and payment; each chapter names who acts, what proves it and what it pays. After the run: an interactive before-and-after of who talks to whom, what each seat can see of the papers, a feature tour and a live chart from the command center. |
+| **Glossary** | 119 terms in plain language, from LEO and VGM to escrow on proof and lamps, each with where it shows up in the prototype. A book icon at the top right of every page (and on the landing and sign-in screens), the `?` key, or any term typed in the command palette opens it. Searchable, filtered by ten categories, with see-also links. |
 | **Seat sign-in and guided path** | Five personas. The judges' guided path walks seven real steps across every seat, and each step ticks off only when the record shows it happened. |
 | **Route panel (home for each seat)** | A lit 3D scale model of the whole corridor: factory, two ports with cranes, ship, train and trucks, all placed by the schedule engine. Pick a station, follow the box, scrub through time or run the journey. A lamp for each milestone: green done, blue yours, white next, amber risk, red blocked. "Your lever" holds the seat's next action. Without WebGL it falls back to a flat route strip. |
 | **Seat workbenches** | Each partner runs its own book, not just the shared shipment. The forwarder has **Bookings**: sailings, TEU allocation, cut-offs, VGM and B/L. The broker has **Filings**: shipping bills, ICEGATE log, queries, examination, LEO and incentives. The transporter has **Fleet & trips**: trucks, document expiry, FASTag, e-Way bills and dispatch. The exporter has **Orders & LCs**: letters of credit and every partner's stage. The navigation is gated by seat, and actions on the shared line drive the real milestones. See [seats](docs/PERSONAS.md). |
@@ -239,6 +240,10 @@ stateDiagram-v2
 
 More detail is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## From prototype to production
+
+[docs/PRODUCTION-GAPS.md](docs/PRODUCTION-GAPS.md) lists what the prototype fakes and what a real deployment needs, area by area: compliance (versioned rules with sources, broker sign-off, sanctions screening, how ICEGATE, GST and ULIP access really works), report generation (the reports each party asks for, and an event store with dated reference data behind them), and automated decisions (rules, optimisation, prediction and language models as separate layers, with autonomy levels and a decision ledger). It ends with a phased order of work.
+
 ## Partners and go-to-market
 
 One Shipment is designed to land with two Maharashtra organisations at opposite ends of the export:
@@ -268,7 +273,7 @@ npm run dev            # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Typecheck, then production build to `dist/` |
-| `npm test` | 175 Vitest tests: schedule engine, autopilot, partner portals, connectors, server routes, routes, finance, currency, conditions, start page |
+| `npm test` | 180 Vitest tests: schedule engine, autopilot, glossary, partner portals, connectors, server routes, routes, finance, currency, conditions, start page |
 | `npm run lint` | ESLint, including the rule that keeps the Anthropic SDK out of the browser |
 | `npm run smoke:autopilot` | Playwright smoke run (needs `playwright` and Chromium): all six gates, the three partner portals, Tally import, sailings, truck checks and email; then a run that skips the transporter gate and must open no road portal or truck checks |
 
@@ -314,7 +319,7 @@ CHANGELOG.md              what changed, by date
 ## Quality bar
 
 - **Types:** TypeScript strict, `tsc -b` clean.
-- **Tests:** 175 passing (`vitest`).
+- **Tests:** 180 passing (`vitest`).
 - **Lint:** 0 errors.
 - **Design:** the Signal-Box Route Panel system in [`DESIGN.md`](DESIGN.md).
   - Enamel ground, graphite type and lamp colours.

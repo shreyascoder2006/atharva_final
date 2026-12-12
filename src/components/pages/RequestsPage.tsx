@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { CircleHelp, Plus, Send, X } from 'lucide-react';
 
 import { NoticeBell, PanelClock, Plate, SeatMenu } from '@/components/panel/kit';
+import { GlossaryButton } from '@/components/shell/Glossary';
 import { LampDot } from '@/components/panel/RoutePanel';
 import { BidRoom, laneOf } from '@/components/pages/BidRoom';
 import { TaskBoard } from '@/components/pages/TaskBoard';
@@ -35,6 +36,7 @@ export default function RequestsPage() {
           </div>
           <div className="flex items-center gap-2">
             <PanelClock />
+            <GlossaryButton />
             <NoticeBell />
             <SeatMenu />
           </div>

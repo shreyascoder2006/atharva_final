@@ -27,6 +27,7 @@ import { showUsd } from '@/lib/money';
 import { cargoAt, batonAt } from '@/lib/schedule';
 import { DARK_STAGE } from '@/lib/stage';
 import { usePlanFor, useScheduleFor, useSelectedSchedule, useShipment, useViewHour } from '@/store/shipment';
+import { GlossaryButton } from '@/components/shell/Glossary';
 import { useHudLayout } from '@/components/shell/hudLayout';
 import { MenuItem, MenuSeparator, Popover } from './Popover';
 import { useShipmentStatus, type ShipmentStatus } from './shipmentStatus';
@@ -50,6 +51,7 @@ export function CommandBar({ switcherOpen, onSwitcher }: { switcherOpen: boolean
       {phone && <div className="flex-1" />}
       {!phone && <LiveClock />}
       {!phone && <SimulateMenu />}
+      <GlossaryButton tone="glass" />
       <OverflowMenu phone={phone} />
     </header>
   );

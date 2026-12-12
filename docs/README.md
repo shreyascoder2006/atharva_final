@@ -7,7 +7,7 @@ Everything about One Shipment beyond the [main README](../README.md), grouped by
 | Document | What it covers |
 | --- | --- |
 | [one-shipment-explainer.html](one-shipment-explainer.html) | Interactive explainer: who it is for, a click-through export journey, a 38-term glossary, five real-world cases. Open in a browser. |
-| [DOMAIN.md](DOMAIN.md) | Export terms, documents and Indian systems in plain language |
+| [DOMAIN.md](DOMAIN.md) | Export terms, documents and Indian systems in plain language. Inside the app, the glossary (book icon, top right, or `?`) holds 119 terms. |
 | [PERSONAS.md](PERSONAS.md) | The five seats, their own books of work, and what each can open |
 | [PS1-COVERAGE.md](PS1-COVERAGE.md) | Each LogiTHON problem-statement requirement and where it lives |
 | [../PRODUCT.md](../PRODUCT.md) | Product context: users, purpose, principles |
@@ -20,6 +20,7 @@ Everything about One Shipment beyond the [main README](../README.md), grouped by
 | [autopilot.md](autopilot.md) | The Shipment Autopilot: parse, plan, compliance, matching, script |
 | [../DESIGN.md](../DESIGN.md) | The Signal-Box design system: colours, type, lamps, components |
 | [ROADMAP.md](ROADMAP.md) | Built, next and later |
+| [PRODUCTION-GAPS.md](PRODUCTION-GAPS.md) | What the prototype fakes, and how to build compliance, reports and automated decisions for real use |
 | [../CHANGELOG.md](../CHANGELOG.md) | What changed, by date |
 | [../PLAN.md](../PLAN.md) | The original implementation plan (historical) |
 | [LEGACY-README.md](LEGACY-README.md) | The earlier README with full globe and live-view notes (historical) |

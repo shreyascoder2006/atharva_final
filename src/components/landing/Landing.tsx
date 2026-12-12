@@ -4,6 +4,7 @@ import { AnimatePresence, animate, motion, useInView, useMotionValueEvent, useSc
 import { ArrowDown, ArrowRight } from 'lucide-react';
 
 import { Logo } from '@/components/hud/TopBar';
+import { GlossaryButton } from '@/components/shell/Glossary';
 import { LampDot } from '@/components/panel/RoutePanel';
 import { ROLES, SHIPMENT } from '@/data/shipment';
 import { lowerFirst } from '@/lib/format';
@@ -63,6 +64,9 @@ export function Landing({ onEnter, onTour }: { onEnter: () => void; onTour: () =
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <span className="max-sm:hidden">
+              <GlossaryButton tone={onDark ? 'dark' : 'key'} label />
+            </span>
             <button onClick={onTour} className={clsx('h-10 rounded-[5px] px-4 text-[13.5px] font-semibold max-sm:hidden', onDark ? 'text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.25)] hover:bg-white/10' : 'key-btn')}>
               Guided path
             </button>

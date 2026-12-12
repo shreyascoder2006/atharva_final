@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { NoticeBell, PanelClock, SeatMenu } from '@/components/panel/kit';
+import { GlossaryButton } from '@/components/shell/Glossary';
 import { LampDot } from '@/components/panel/RoutePanel';
 import { motion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
@@ -53,6 +54,7 @@ export function DashPage({
             <SearchField className="max-lg:hidden" />
             {actions}
             <PanelClock />
+            <GlossaryButton />
             <NoticeBell />
             <SeatMenu wide={false} />
           </div>

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Camera, CheckCircle2, Clock3, Earth, Inbox, MapPin, MessageSquareWarning, Navigation, Siren, TriangleAlert } from 'lucide-react';
 
 import { NoticeBell, PanelClock, Plate, SeatBadge, SeatMenu } from '@/components/panel/kit';
+import { GlossaryButton } from '@/components/shell/Glossary';
 import { LampDot, RoutePanel } from '@/components/panel/RoutePanel';
 import { BookStrip } from '@/components/panel/BookStrip';
 import { canSee } from '@/lib/routes';
@@ -50,7 +51,8 @@ function DeskHeader({ children }: { children?: ReactNode }) {
           </button>
         )}
         <PanelClock />
-        <NoticeBell />
+        <GlossaryButton />
+            <NoticeBell />
         <SeatMenu />
       </div>
     </header>

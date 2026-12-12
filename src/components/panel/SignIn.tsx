@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { ArrowRight, Route } from 'lucide-react';
 
 import { Logo } from '@/components/hud/TopBar';
+import { GlossaryButton } from '@/components/shell/Glossary';
 import { ROLES, SHIPMENT } from '@/data/shipment';
 import { lowerFirst } from '@/lib/format';
 import { batonAt } from '@/lib/schedule';
@@ -48,6 +49,7 @@ export function SignIn({ onBack }: { onBack?: () => void }) {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <GlossaryButton />
             {onBack && (
               <button onClick={onBack} className="key-btn !h-9 !text-[12.5px]">
                 Back to overview

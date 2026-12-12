@@ -1,6 +1,6 @@
 # Domain primer
 
-The interactive version, with a click-through export journey, a searchable glossary of 38 terms and five real-world cases, is [`one-shipment-explainer.html`](one-shipment-explainer.html). Open it in a browser.
+The interactive version, with a click-through export journey, a searchable glossary of 38 terms and five real-world cases, is [`one-shipment-explainer.html`](one-shipment-explainer.html). Open it in a browser. Inside the app, the glossary (book icon at the top right of every page, or the `?` key) explains 119 terms and says where each shows up.
 
 ## What One Shipment is
 

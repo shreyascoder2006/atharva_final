@@ -25,6 +25,7 @@ import { SignIn } from '@/components/panel/SignIn';
 import { Landing } from '@/components/landing/Landing';
 import { useCollab } from '@/store/collab';
 import { CommandPalette } from '@/components/shell/CommandPalette';
+import { GlossaryPanel } from '@/components/shell/Glossary';
 import { LiveBoundary, LiveLoading } from '@/components/live/LiveFallbacks';
 import { ROLE_ORDER, ULIP } from '@/data/shipment';
 import { LIVE_VIEWS } from '@/data/liveViews';
@@ -319,6 +320,7 @@ export default function App() {
         </LiveBoundary>
       )}
       <CommandPalette />
+      <GlossaryPanel />
       {signedIn && <AutopilotLayer />}
       {signedIn && <GuidedPath />}
       <AnimatePresence>

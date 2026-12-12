@@ -8,6 +8,7 @@ What is built, what comes next, and why. The partner context behind "Next" is in
 | --- | --- |
 | Shared shipment record, schedule engine, lamps, escrow on proof | Built, tested |
 | Five seats with gated navigation and their own workbenches | Built, tested (`seats.test.ts`) |
+| In-app glossary: header button on every page, `?` key, command palette | Built, tested (`glossary.test.ts`) |
 | Requests, quotes, award, task board, notices | Built |
 | Document X-Ray, SHA-256 chain of custody, shared files | Built |
 | Compliance gates derived from the record, with CSV export | Built |
@@ -26,7 +27,7 @@ What is built, what comes next, and why. The partner context behind "Next" is in
 
 ## Next: pilot-ready (about 12 weeks)
 
-Driven by the [90-day pilot](strategy/PILOT-PLAN.md) with MSSIDC and Softlink.
+Driven by the [90-day pilot](strategy/PILOT-PLAN.md) with MSSIDC and Softlink. The gaps behind each item, and how to build them, are in [PRODUCTION-GAPS.md](PRODUCTION-GAPS.md).
 
 | # | Item | For | Notes |
 | --- | --- | --- | --- |
