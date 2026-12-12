@@ -9,6 +9,10 @@
 import { create } from 'zustand';
 
 import type { Capability } from '@/data/providers';
+import type { Email } from './integrations/booking';
+import type { ExtractOutcome } from './integrations/clients';
+import type { SailingsResult } from './integrations/sailings';
+import type { ImportedInvoice } from './integrations/tally';
 import type { PortalKind } from './portals';
 import type { GateRequest } from './script';
 import type { Answers, GateId, OnCarriageMode, ProviderCategory, ShipmentIntent, StageId } from './types';
@@ -17,7 +21,7 @@ export type RunStatus = 'idle' | 'running' | 'paused' | 'awaitingApproval' | 'do
 export type Speed = 0.5 | 1 | 2 | 4 | 8;
 export type PauseReason = { kind: 'user' } | { kind: 'outside' } | { kind: 'target'; target: string; label: string } | { kind: 'error'; message: string };
 
-export type LogKind = 'stage' | 'action' | 'narrate' | 'gate' | 'send' | 'reply' | 'warn' | 'done';
+export type LogKind = 'stage' | 'action' | 'narrate' | 'gate' | 'send' | 'reply' | 'connector' | 'warn' | 'done';
 export interface LogEntry {
   id: number;
   at: number;
@@ -54,6 +58,21 @@ export interface PortalView {
   manual: boolean;
 }
 
+/**
+ * A connector at work, on the platform's side: the checks run once a transporter accepts
+ * (road_checks), or a partner's email being read (email). The engine moves the phase on.
+ */
+export type ConnectorId = 'road_checks' | 'email';
+export type ConnectorPhase = 'working' | 'done';
+export interface ConnectorView {
+  id: ConnectorId;
+  requestId: string;
+  phase: ConnectorPhase;
+  /** The request went out subject to an export licence: hold what waits on it. */
+  licenceHeld: boolean;
+  manual: boolean;
+}
+
 export type DirTab = 'marketplace' | ProviderCategory;
 export type DocsTab = 'vault' | 'compliance';
 
@@ -73,6 +92,14 @@ export interface Workspace {
   consignmentOpen: boolean;
   consignment: { commodity: string; category: string; tonnes: string; units: string; origin: string; destination: string };
   consignmentId: string | null;
+  /** The invoice imported from Tally, and the last import error. */
+  invoice: ImportedInvoice | null;
+  invoiceError: string | null;
+  /** Sailings for the ocean lane: live from Maersk, or labelled samples. */
+  sailings: SailingsResult | null;
+  sailingsLoading: boolean;
+  /** The partner email being read, and what was extracted from it. */
+  inbox: { requestId: string; email: Email; outcome: ExtractOutcome | null } | null;
 }
 
 export const EMPTY_WORKSPACE: Workspace = {
@@ -91,6 +118,11 @@ export const EMPTY_WORKSPACE: Workspace = {
   consignmentOpen: false,
   consignment: { commodity: '', category: 'general', tonnes: '', units: 'container20', origin: '', destination: '' },
   consignmentId: null,
+  invoice: null,
+  invoiceError: null,
+  sailings: null,
+  sailingsLoading: false,
+  inbox: null,
 };
 
 export interface Brief {
@@ -138,6 +170,7 @@ export interface AutopilotState {
   cursor: CursorState;
   ws: Workspace;
   portal: PortalView | null;
+  connector: ConnectorView | null;
 
   setChatOpen: (open: boolean) => void;
   setSummaryOpen: (open: boolean) => void;
@@ -150,6 +183,7 @@ export interface AutopilotState {
   updateOutbound: (id: string, p: Partial<OutboundRequest>) => void;
   setCursor: (p: Partial<CursorState>) => void;
   setPortal: (p: PortalView | null) => void;
+  setConnector: (c: ConnectorView | null) => void;
   resetRun: () => void;
 }
 
@@ -174,6 +208,7 @@ export const useAutopilot = create<AutopilotState>()((set, get) => ({
   cursor: { x: -100, y: -100, visible: false, label: '', clicks: 0, target: null, moveMs: 0 },
   ws: EMPTY_WORKSPACE,
   portal: null,
+  connector: null,
 
   setChatOpen: (chatOpen) => set({ chatOpen }),
   setSummaryOpen: (summaryOpen) => set({ summaryOpen }),
@@ -186,6 +221,7 @@ export const useAutopilot = create<AutopilotState>()((set, get) => ({
   updateOutbound: (id, p) => set((s) => ({ outbound: s.outbound.map((o) => (o.id === id ? { ...o, ...p } : o)) })),
   setCursor: (p) => set((s) => ({ cursor: { ...s.cursor, ...p } })),
   setPortal: (portal) => set({ portal }),
+  setConnector: (connector) => set({ connector }),
   resetRun: () =>
     set({
       status: 'idle',
@@ -202,6 +238,7 @@ export const useAutopilot = create<AutopilotState>()((set, get) => ({
       cursor: { ...get().cursor, visible: false, target: null },
       ws: { ...EMPTY_WORKSPACE },
       portal: null,
+      connector: null,
     }),
 }));
 

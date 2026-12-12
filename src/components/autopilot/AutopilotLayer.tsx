@@ -21,6 +21,7 @@ import { useShipment } from '@/store/shipment';
 import { ApprovalGate } from './ApprovalGate';
 import { AutopilotChat } from './AutopilotChat';
 import { AutopilotControls } from './AutopilotControls';
+import { ConnectorWindow } from './ConnectorWindow';
 import { GhostCursor } from './GhostCursor';
 import { MissionLog } from './MissionLog';
 import { MissionSummary } from './MissionSummary';
@@ -42,6 +43,7 @@ export function AutopilotLayer() {
       <Spotlight />
       <ApprovalGate />
       <PartnerPortal />
+      <ConnectorWindow />
       <MissionSummary />
     </>
   );

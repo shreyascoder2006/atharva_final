@@ -4,17 +4,27 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
 import type { Plugin } from 'vite';
 
+import { extractBookingMiddleware } from './server/extractBooking';
+import { maerskMiddleware } from './server/maersk';
 import { parseRequirementMiddleware } from './server/parseRequirement';
 
-/** POST /api/parse-requirement on the dev and preview servers. The Claude key never reaches the browser. */
+/**
+ * The app's small server, on the dev and preview servers:
+ * POST /api/parse-requirement and POST /api/extract-booking (the Claude key never reaches
+ * the browser) and GET /api/maersk/sailings (the Maersk key stays here too).
+ */
 function autopilotApi(): Plugin {
   return {
     name: 'autopilot-api',
     configureServer(server) {
       server.middlewares.use(parseRequirementMiddleware());
+      server.middlewares.use(extractBookingMiddleware());
+      server.middlewares.use(maerskMiddleware());
     },
     configurePreviewServer(server) {
       server.middlewares.use(parseRequirementMiddleware());
+      server.middlewares.use(extractBookingMiddleware());
+      server.middlewares.use(maerskMiddleware());
     },
   };
 }

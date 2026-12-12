@@ -16,6 +16,7 @@ import { SIMULATED_LABEL } from '@/autopilot/transport';
 import { GATE_IDS } from '@/autopilot/types';
 import { PROVIDER_BY_ID, providerCurrency } from '@/data/providers';
 import { showUsd } from '@/lib/money';
+import { ConnectorSummary } from './ConnectorSummary';
 import { ghostBtn, primaryBtn } from './fields';
 import { RAG_STYLE } from './rag';
 
@@ -104,6 +105,8 @@ function SummaryCard() {
               ))}
             </ul>
           </section>
+
+          <ConnectorSummary />
 
           {ranked.length > 0 && (
             <section>
