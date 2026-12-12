@@ -976,7 +976,7 @@ export interface RecoveryOption {
   title: string;
   summary: string;
   steps: string[];
-  /** Incremental cost of executing the plan, USD. Time and CO2 come from the schedule. */
+  /** Incremental cost of executing the plan, USD base. Time and CO2 come from the schedule. */
   costUsd: number;
   confidence: number;
   recommended?: boolean;
@@ -989,8 +989,10 @@ export interface DisruptionDef {
   where: string;
   place: keyof typeof PLACES;
   detail: string;
-  /** Projected demurrage and detention, USD per day. */
+  /** Projected demurrage and detention, USD base per day. */
   ratePerDay: number;
+  /** Indian terminals bill rupees; the carrier bills dollars. */
+  currency: 'INR' | 'USD';
   options: [RecoveryOption, RecoveryOption];
 }
 
@@ -1004,6 +1006,7 @@ export const DISRUPTIONS: Record<DisruptionKind, DisruptionDef> = {
     detail:
       'ICEGATE RMS flagged the Shipping Bill. The description "transmission shafts" suggests CTH 8483.10 rather than the declared 8708.40. Examination order raised; LEO withheld.',
     ratePerDay: 1450,
+    currency: 'INR',
     options: [
       {
         id: 'ai_reclass',
@@ -1039,6 +1042,7 @@ export const DISRUPTIONS: Record<DisruptionKind, DisruptionDef> = {
     detail:
       'Multi-trailer pile-up in the Khandala ghat section, Pune → Mumbai carriageway. Highway Police estimate six hours. The FASTag gap at Khalapur plaza confirms the standstill.',
     ratePerDay: 960,
+    currency: 'INR',
     options: [
       {
         id: 'nh48',
@@ -1070,6 +1074,7 @@ export const DISRUPTIONS: Record<DisruptionKind, DisruptionDef> = {
     detail:
       'Joint maritime advisory upgraded for the southern Red Sea. War-risk premiums are up 0.7% of hull value and the carrier is weighing a diversion. Transit through Bab-el-Mandeb is not assured.',
     ratePerDay: 2300,
+    currency: 'USD',
     options: [
       {
         id: 'cape',

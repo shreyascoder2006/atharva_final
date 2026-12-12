@@ -1,425 +1,409 @@
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Boxes, ChevronRight, CircleDollarSign, LayoutGrid, Leaf, ListChecks, PackagePlus, Plus, Search, ShieldAlert, Table2, Timer } from 'lucide-react';
+import { ArrowRight, FileCheck2, Globe2, MessageSquare, PackagePlus, Plane, Plus, Search, Ship, TrainFront, Truck, X } from 'lucide-react';
 
-import { Card, DashPage, Pill, RoleBadge, Segmented, StatCard } from '@/components/dash/kit';
-import { MiniStepper } from '@/components/dash/MiniStepper';
-import { ModeTrack } from '@/components/dash/ModeTrack';
-import { NewShipmentModal } from '@/components/dash/NewShipmentModal';
-import { ConsignmentModal } from '@/components/autopilot/ConsignmentModal';
-import { ghostBtn, TargetButton } from '@/components/autopilot/fields';
 import { useAutopilot } from '@/autopilot/store';
 import { T } from '@/autopilot/targets';
+import { ConsignmentModal } from '@/components/autopilot/ConsignmentModal';
+import { TargetButton } from '@/components/autopilot/fields';
+import { DashPage } from '@/components/dash/kit';
+import { NewShipmentModal } from '@/components/dash/NewShipmentModal';
 import { usePortfolio, type PortfolioRow } from '@/components/dash/usePortfolio';
-import { ACTIVE_TREND, OTP_TREND, RISK_TREND, VALUE_TREND } from '@/data/portfolio';
-import { ROLES } from '@/data/shipment';
-import { formatDelta, formatKg, formatStamp, formatUsd } from '@/lib/format';
-import { TONE_HEX, type Tone } from '@/lib/palette';
-import { CountUp } from '@/components/hud/ui';
+import { LampDot, type LampState } from '@/components/panel/RoutePanel';
+import { ROLES, type Mode } from '@/data/shipment';
+import { formatDelta, formatDuration, formatKg, formatStamp, formatUsd, hourToDate } from '@/lib/format';
+import { showUsdCompact } from '@/lib/money';
 import { useShipment } from '@/store/shipment';
 
-type Layout = 'table' | 'grid';
-type Filter = 'all' | 'active' | 'risk' | 'cleared';
+type Filter = 'all' | 'attention' | 'moving' | 'week' | 'delivered';
 
-const isRisk = (r: PortfolioRow) => r.status.tone === 'crimson' || r.status.tone === 'amber';
+const ICON: Record<Mode, typeof Ship> = { road: Truck, rail: TrainFront, sea: Ship, air: Plane };
+const MODE: Record<Mode, string> = { road: 'Road', rail: 'Rail', sea: 'Sea', air: 'Air' };
+
+const needsYou = (r: PortfolioRow) => r.status.tone === 'crimson' || r.status.tone === 'amber';
+const lampOf = (r: PortfolioRow): LampState => (r.status.tone === 'crimson' ? 'red' : r.status.tone === 'amber' ? 'amber' : r.status.label === 'Delivered' ? 'off' : 'green');
+
+/** Bar colour for the part still to run: neutral unless something is wrong. */
+const AHEAD: Record<LampState, string> = { red: '#e2968f', amber: '#e9c26b', green: '#b3bab3', off: '#b3bab3', white: '#b3bab3', lever: '#b3bab3' };
+const LATE = '#8a5a00';
 
 export default function ShipmentsPage() {
   const rows = usePortfolio();
-  const [layout, setLayout] = useState<Layout>('table');
+  const nowH = useShipment((s) => s.nowH);
+  const flagship = useShipment((s) => s.selected);
+  const select = useShipment((s) => s.selectShipment);
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [booking, setBooking] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(flagship);
 
-  const active = rows.filter((r) => r.status.label !== 'Delivered');
-  const risky = rows.filter(isRisk);
-  const value = rows.reduce((a, r) => a + r.valueUsd, 0);
+  const tests: Record<Filter, (r: PortfolioRow) => boolean> = {
+    all: () => true,
+    attention: needsYou,
+    moving: (r) => r.progress > 0 && r.progress < 1,
+    week: (r) => r.etaH > nowH && r.etaH < nowH + 168,
+    delivered: (r) => r.progress >= 1,
+  };
+  const filters: [Filter, string][] = [
+    ['all', 'All'],
+    ['attention', 'Needs attention'],
+    ['moving', 'Moving'],
+    ['week', 'Arriving in 7 days'],
+    ['delivered', 'Delivered'],
+  ];
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (filter === 'active' && r.status.label === 'Delivered') return false;
-      if (filter === 'risk' && !isRisk(r)) return false;
-      if (filter === 'cleared' && !r.cleared) return false;
-      if (!q) return true;
-      return [r.id, r.origin, r.destination, r.cargo, r.carrier, r.forwarder].some((x) => x.toLowerCase().includes(q));
-    });
-  }, [rows, filter, query]);
+  const q = query.trim().toLowerCase();
+  const shown = rows
+    .filter((r) => tests[filter](r) && (!q || [r.id, r.origin, r.destination, r.cargo, r.carrier, r.forwarder].some((x) => x.toLowerCase().includes(q))))
+    .sort((a, b) => Number(needsYou(b)) - Number(needsYou(a)) || Number(a.progress >= 1) - Number(b.progress >= 1) || a.etaH - b.etaH);
+  const open = rows.find((r) => r.id === openId) ?? null;
 
   return (
     <DashPage
       view="shipments"
-      subtitle="Every shipment on the platform, priced, tracked and owned by someone right now. Live rows run on the same schedule engine as the Control Tower."
+      subtitle="Every shipment on one time board. Problems sort to the top."
       actions={
         <>
-        <TargetButton target={T.shipments.newConsignment} onPress={() => useAutopilot.getState().setWs({ consignmentOpen: true })} className={ghostBtn}>
-          <PackagePlus size={15} /> New consignment
-        </TargetButton>
-        <button
-          onClick={() => setBooking(true)}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gold px-3.5 text-[12.5px] font-semibold text-gold-ink shadow-[0_8px_20px_-10px_rgb(232_181_74/0.55),inset_0_1px_0_rgb(255_255_255/0.25)] transition-all hover:brightness-110 active:scale-[0.98]"
-        >
-          <Plus size={15} strokeWidth={2.5} /> New Shipment
-        </button>
+          <TargetButton target={T.shipments.newConsignment} onPress={() => useAutopilot.getState().setWs({ consignmentOpen: true })} className="key-btn !h-10">
+            <PackagePlus size={15} /> New consignment
+          </TargetButton>
+          <button onClick={() => setBooking(true)} className="lever-btn !h-10">
+            <Plus size={15} /> New shipment
+          </button>
         </>
       }
     >
       <NewShipmentModal open={booking} onClose={() => setBooking(false)} />
       <ConsignmentModal />
-      {/* KPI strip. */}
-      <div className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1">
-        <StatCard
-          label="Active Shipments"
-          icon={<Boxes size={15} />}
-          value={<CountUp value={active.length} />}
-          sub={`${rows.length} on the platform · ${rows.filter((r) => r.live).length} live workflows`}
-          spark={[...ACTIVE_TREND.slice(0, -1), active.length]}
-        />
-        <StatCard label="On-Time Rate" icon={<Timer size={15} />} tone="emerald" value={<CountUp value={94.2} format={(n) => `${n.toFixed(1)}%`} />} sub="+0.6 pts vs last week · 90-day OTP" subTone="emerald" spark={OTP_TREND} />
-        <StatCard
-          label="At-Risk / Holds"
-          icon={<ShieldAlert size={15} />}
-          tone={risky.length ? 'crimson' : 'emerald'}
-          value={<CountUp value={risky.length} />}
-          sub={risky.length ? risky.map((r) => r.status.label).join(' · ') : 'No exceptions open'}
-          subTone={risky.length ? 'crimson' : 'emerald'}
-          spark={[...RISK_TREND.slice(0, -1), risky.length]}
-        />
-        <StatCard
-          label="Total Cargo Value"
-          icon={<CircleDollarSign size={15} />}
-          tone="violet"
-          value={<CountUp value={value / 1e6} format={(n) => `$${n.toFixed(2)}M`} />}
-          sub={`${formatUsd(value)} in flight · CIF/CIP insured`}
-          spark={[...VALUE_TREND.slice(0, -1), value / 1e6]}
-        />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]" role="radiogroup" aria-label="Filter shipments">
+          {filters.map(([id, label]) => {
+            const n = rows.filter(tests[id]).length;
+            const on = filter === id;
+            return (
+              <button key={id} role="radio" aria-checked={on} onClick={() => setFilter(id)} className={clsx('flex h-9 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[13px] font-semibold whitespace-nowrap transition-colors', on ? 'bg-[var(--graphite)] text-white' : 'text-[var(--color-ink-2)] hover:bg-black/5')}>
+                {label} <span className={clsx('num text-[12px] font-medium', on ? 'text-white/70' : id === 'attention' && n ? 'text-[var(--color-crimson)]' : 'text-subtle')}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+        <label className="field flex !h-9 !w-[240px] items-center gap-2 max-sm:!w-full">
+          <Search size={14} className="shrink-0 text-subtle" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ID, port, cargo, carrier" aria-label="Search shipments" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-subtle" />
+          {query && (
+            <button onClick={() => setQuery('')} aria-label="Clear search" className="text-subtle hover:text-ink">
+              <X size={14} />
+            </button>
+          )}
+        </label>
       </div>
 
-      <Card className="mt-4" pad={false}>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
-          <div>
-            <h2 className="text-[14.5px] font-semibold tracking-tight text-ink">Fleet command</h2>
-            <p className="mt-0.5 text-[11.5px] text-muted">
-              {shown.length} of {rows.length} shipment{rows.length === 1 ? '' : 's'} shown
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex h-9 items-center gap-2 rounded-xl border border-hairline bg-paper px-2.5 text-muted focus-within:ring-2 focus-within:ring-cobalt/30">
-              <Search size={14} />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search ID, port, cargo…"
-                className="w-[170px] bg-transparent text-[12px] text-ink outline-none placeholder:text-subtle"
-                aria-label="Search shipments"
-              />
-            </label>
-            <Segmented
-              id="filter"
-              label="Filter shipments"
-              value={filter}
-              onChange={setFilter}
-              options={[
-                { value: 'all', label: `All ${rows.length}` },
-                { value: 'active', label: `Active ${active.length}` },
-                { value: 'risk', label: `At Risk ${risky.length}` },
-                { value: 'cleared', label: `Cleared ${rows.filter((r) => r.cleared).length}` },
-              ]}
-            />
-            <Segmented
-              id="layout"
-              label="Layout"
-              value={layout}
-              onChange={setLayout}
-              options={[
-                { value: 'table', label: 'Table', icon: <Table2 size={13} /> },
-                { value: 'grid', label: 'Corridors', icon: <LayoutGrid size={13} /> },
-              ]}
-            />
-          </div>
-        </div>
-
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={layout} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2 }}>
-            {shown.length === 0 ? (
-              <div className="flex flex-col items-center gap-1.5 px-5 pt-6 pb-10 text-center">
-                <p className="text-[13px] font-semibold text-ink">{query ? `No shipments match “${query}”` : 'No shipments in this view'}</p>
-                <p className="max-w-[360px] text-[12px] text-muted">Search by shipment ID, port or cargo, or clear the search and filter to see all {rows.length}.</p>
-                <button
-                  onClick={() => {
-                    setQuery('');
-                    setFilter('all');
-                  }}
-                  className="mt-1 h-8 rounded-lg px-3 text-[12px] font-semibold text-cobalt transition-colors hover:bg-cobalt/[0.08]"
-                >
-                  Clear search and filter
-                </button>
-              </div>
-            ) : layout === 'table' ? (
-              <ShipmentTable rows={shown} />
-            ) : (
-              <div className="grid grid-cols-3 gap-4 px-5 pb-5 max-xl:grid-cols-2 max-md:grid-cols-1">
-                {shown.map((r) => (
-                  <CorridorCard key={r.id} r={r} />
-                ))}
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </Card>
-      <p className="mt-3 text-[11px] text-subtle">
-        Live rows carry the full four-party workflow. Watch-list rows come from carrier feeds; tracking one flies the globe to its corridor.
+      <div className={clsx('mt-4 grid items-start gap-5', open ? 'grid-cols-[minmax(0,1fr)_348px] max-xl:grid-cols-1' : 'grid-cols-1')}>
+        <TimeBoard
+          rows={shown}
+          nowH={nowH}
+          openId={openId}
+          wide={!open}
+          onOpen={(r) => {
+            setOpenId(r.id === openId ? null : r.id);
+            if (r.live) select(r.live);
+          }}
+          empty={
+            <div className="px-6 py-14 text-center">
+              <p className="text-[14px] font-semibold text-ink">{query ? `Nothing matches “${query}”` : 'Nothing here right now'}</p>
+              <button
+                onClick={() => {
+                  setQuery('');
+                  setFilter('all');
+                }}
+                className="key-btn mt-3"
+              >
+                Show all {rows.length}
+              </button>
+            </div>
+          }
+        />
+        <AnimatePresence mode="wait">{open && <Detail key={open.id} r={open} nowH={nowH} onClose={() => setOpenId(null)} />}</AnimatePresence>
+      </div>
+      <p className="mt-3 text-[12px] text-subtle">
+        <span className="num">{showUsdCompact(shown.reduce((a, r) => a + r.valueUsd, 0))}</span> of cargo and <span className="num">{formatKg(shown.reduce((a, r) => a + r.co2Kg, 0))}</span> CO₂e on this board. Three shipments carry the full four-party record; the rest come from carrier feeds.
       </p>
     </DashPage>
   );
 }
 
-/* --- Table ------------------------------------------------------------------------- */
+/* --- Time board ------------------------------------------------------------------------------- */
 
-function ShipmentTable({ rows }: { rows: PortfolioRow[] }) {
-  const selected = useShipment((s) => s.selected);
-  const select = useShipment((s) => s.selectShipment);
-  const [open, setOpen] = useState<string | null>(null);
+const DAY = 24;
+const LO = -12 * DAY;
+const HI = 32 * DAY;
+const pct = (h: number) => Math.max(0, Math.min(100, ((h - LO) / (HI - LO)) * 100));
+const dateOf = (h: number) => hourToDate(h).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+function TimeBoard({ rows, nowH, openId, onOpen, empty, wide }: { rows: PortfolioRow[]; nowH: number; openId: string | null; onOpen: (r: PortfolioRow) => void; empty: ReactNode; wide: boolean }) {
+  const axis = useRef<HTMLDivElement>(null);
+  const [cursor, setCursor] = useState<number | null>(null);
+  // Monday midnights, so the gridlines mean something.
+  const weeks = useMemo(() => {
+    const out: number[] = [];
+    const first = hourToDate(LO);
+    for (let h = LO + ((8 - first.getDay()) % 7) * DAY - first.getHours(); h < HI; h += 7 * DAY) if (h > LO) out.push(h);
+    return out;
+  }, []);
+  const move = (e: PointerEvent) => {
+    const r = axis.current!.getBoundingClientRect();
+    const t = (e.clientX - r.left) / r.width;
+    setCursor(t < 0 || t > 1 ? null : LO + t * (HI - LO));
+  };
+  const cols = wide ? 'grid-cols-[218px_minmax(260px,1fr)_118px_108px_88px]' : 'grid-cols-[200px_minmax(220px,1fr)_112px_98px]';
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[1100px] border-collapse text-left">
-        <thead>
-          <tr className="border-y border-hairline bg-slate-900/[0.02] text-[10px] font-semibold tracking-[0.1em] text-subtle uppercase">
-            <th className="w-[40px] py-2.5 pl-4" aria-label="Expand" />
-            <th className="py-2.5 pr-3 pl-1 font-semibold">Shipment</th>
-            <th className="px-3 font-semibold">Route</th>
-            <th className="px-3 font-semibold">Progress</th>
-            <th className="px-3 font-semibold">Status</th>
-            <th className="px-3 font-semibold">ETA</th>
-            <th className="px-3 font-semibold">CO₂e</th>
-            <th className="px-3 font-semibold">Baton</th>
-            <th className="px-3 text-right font-semibold">Value</th>
-            <th className="py-2.5 pr-5 pl-3" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const isSel = r.live === selected;
-            const expanded = open === r.id;
-            return (
-              <Fragment key={r.id}>
-              <tr
-                onClick={() => r.live && select(r.live)}
-                className={`group border-b border-hairline transition-colors last:border-0 ${r.live ? 'cursor-pointer' : ''} ${isSel ? 'bg-cobalt/[0.06]' : 'hover:bg-slate-900/[0.025]'}`}
-                aria-selected={isSel}
-              >
-                <td className="relative py-3 pl-4">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setOpen(expanded ? null : r.id);
-                    }}
-                    aria-expanded={expanded}
-                    aria-label={`${expanded ? 'Hide' : 'Show'} milestones for ${r.id}`}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-slate-900/[0.05] hover:text-ink"
-                  >
-                    <ChevronRight size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`} />
-                  </button>
-                </td>
-                <td className="py-3 pr-3 pl-1">
-                  <div className="num flex items-center gap-1.5 text-[12px] font-semibold text-ink">
-                    {r.id}
-                    {r.custom && <span className="rounded bg-cobalt/10 px-1 text-[9px] font-bold text-cobalt">NEW</span>}
-                  </div>
-                  <div className="max-w-[170px] truncate text-[11px] text-muted">{r.cargo}</div>
-                </td>
-                <td className="px-3">
-                  <div className="text-[12.5px] font-semibold whitespace-nowrap text-ink">
-                    {r.origin} <span className="text-subtle">→</span> {r.destination}
-                  </div>
-                  <div className="text-[10.5px] text-subtle">
-                    {r.direction} · {r.live ? 'Live workflow' : 'Carrier feed'}
-                  </div>
-                </td>
-                <td className="px-3">
-                  <div className="w-[172px]">
-                    <ModeTrack legs={r.legs} width={172} />
-                  </div>
-                </td>
-                <td className="px-3">
-                  <Pill tone={r.status.tone} pulse={r.status.alert}>
-                    {r.status.label}
-                  </Pill>
-                </td>
-                <td className="px-3 whitespace-nowrap">
-                  <div className="num text-[12px] font-semibold text-ink">{formatStamp(r.etaH, r.destTz).slice(0, 16)}</div>
-                  <div className="num text-[10.5px] font-semibold" style={{ color: TONE_HEX[deltaTone(r.etaDeltaH)] }}>
-                    {formatDelta(r.etaDeltaH)}
-                  </div>
-                </td>
-                <td className="px-3">
-                  <Co2Tag kg={r.co2Kg} heavy={r.legs.some((l) => l.mode === 'air')} />
-                </td>
-                <td className="px-3">
-                  <Baton r={r} />
-                </td>
-                <td className="num px-3 text-right text-[12px] font-semibold text-ink">{formatUsd(r.valueUsd)}</td>
-                <td className="py-3 pr-5 pl-3 text-right">
-                  <TrackButton id={r.id} compact />
-                </td>
-              </tr>
-              <AnimatePresence initial={false}>
-                {expanded && (
-                  <motion.tr key="steps" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="border-b border-hairline bg-[#F7F9FC]">
-                    <td colSpan={10} className="px-5 pt-3 pb-1">
-                      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.1em] text-subtle uppercase">
-                        <ListChecks size={12} /> Milestones · {r.steps.filter((s) => s.status === 'done').length}/{r.steps.length} done
-                      </div>
-                      <MiniStepper steps={r.steps} />
-                    </td>
-                  </motion.tr>
-                )}
-              </AnimatePresence>
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/* --- Corridor cards -------------------------------------------------------------------- */
-
-function CorridorCard({ r }: { r: PortfolioRow }) {
-  const selected = useShipment((s) => s.selected);
-  const select = useShipment((s) => s.selectShipment);
-  const isSel = r.live === selected;
-  const [steps, setSteps] = useState(false);
-  return (
-    <motion.article
-      layout
-      onClick={() => r.live && select(r.live)}
-      className={`group relative flex flex-col rounded-[8px] border bg-paper p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_12px_28px_-16px_rgb(15_23_42/0.18)] transition-shadow hover:shadow-[0_1px_2px_rgb(15_23_42/0.04),0_18px_36px_-16px_rgb(15_23_42/0.24)] ${r.live ? 'cursor-pointer' : ''}`}
-      style={{ borderColor: isSel ? 'rgba(37,99,235,0.45)' : 'rgba(15,23,42,0.08)' }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="num text-[11.5px] font-semibold text-muted">{r.id}</span>
-        <Pill tone={r.status.tone} pulse={r.status.alert}>
-          {r.status.label}
-        </Pill>
-      </div>
-      <div className="mt-2 text-[18px] leading-tight font-semibold tracking-tight text-ink">
-        {r.origin} <span className="text-subtle">→</span> {r.destination}
-      </div>
-      <div className="truncate text-[11.5px] text-muted">
-        {r.cargo} · {r.carrier}
-      </div>
-
-      <div className="mt-3 rounded-xl bg-[#F7F9FC] px-2 pt-1 pb-0.5 shadow-[inset_0_0_0_1px_var(--hud-ring)]">
-        <ModeTrack legs={r.legs} labels width={300} />
-      </div>
-      <div className="mt-1 flex justify-between text-[10.5px] font-medium text-subtle">
-        <span>{r.nodes[0]}</span>
-        <span className="num">{Math.round(r.progress * 100)}% complete</span>
-        <span>{r.nodes[r.nodes.length - 1]}</span>
-      </div>
-
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <Mini label={`ETA ${r.destination}`} value={formatStamp(r.etaH, r.destTz).slice(4, 10)} sub={formatDelta(r.etaDeltaH)} subTone={deltaTone(r.etaDeltaH)} />
-        <Mini label="CO₂e" value={formatKg(r.co2Kg)} sub={r.legs.some((l) => l.mode === 'air') ? 'Air · carbon-heavy' : 'Scope 3 · GLEC'} subTone={r.legs.some((l) => l.mode === 'air') ? 'amber' : 'emerald'} />
-        <Mini label="Value" value={`$${(r.valueUsd / 1000).toFixed(1)}k`} sub={r.hsCode} />
-      </div>
-
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          setSteps((v) => !v);
-        }}
-        aria-expanded={steps}
-        className="mt-3 flex items-center gap-1 self-start text-[11px] font-semibold text-muted transition-colors hover:text-ink"
-      >
-        <ChevronRight size={13} className={`transition-transform duration-200 ${steps ? 'rotate-90' : ''}`} />
-        Milestones · {r.steps.filter((s) => s.status === 'done').length}/{r.steps.length}
-      </button>
-      <AnimatePresence initial={false}>
-        {steps && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="pt-2">
-              <MiniStepper steps={r.steps} />
+    <section className="glass min-w-0 overflow-hidden rounded-[8px]" aria-label="Shipments on a time board">
+      <div className="scroll-quiet overflow-x-auto" onPointerMove={move} onPointerLeave={() => setCursor(null)}>
+        <div className={wide ? 'min-w-[840px]' : 'min-w-[690px]'}>
+          <div className={clsx('grid items-end gap-4 border-b border-[var(--color-hairline)] px-4 pt-3 pb-2 text-[12px] text-muted', cols)}>
+            <span>Lane</span>
+            <div ref={axis} className="relative h-9">
+              {weeks.map((w) => (
+                <span key={w} className="num absolute bottom-0 -translate-x-1/2 text-[11px] whitespace-nowrap text-subtle transition-opacity" style={{ left: `${pct(w)}%`, opacity: cursor !== null && Math.abs(pct(w) - pct(cursor)) < 11 ? 0 : 1 }}>
+                  {dateOf(w)}
+                </span>
+              ))}
+              <span className="absolute top-0 -translate-x-1/2 rounded-[4px] bg-[var(--graphite)] px-1.5 py-px text-[10.5px] font-semibold text-white" style={{ left: `${pct(nowH)}%` }}>
+                Today
+              </span>
+              {cursor !== null && (
+                <span className="num absolute bottom-0 -translate-x-1/2 text-[11px] font-semibold whitespace-nowrap text-ink" style={{ left: `${pct(cursor)}%` }}>
+                  {dateOf(cursor)}
+                </span>
+              )}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="mt-2 flex items-center justify-between gap-2 border-t border-hairline pt-3">
-        <Baton r={r} />
-        <TrackButton id={r.id} />
-      </div>
-    </motion.article>
-  );
-}
-
-function Mini({ label, value, sub, subTone = 'slate' }: { label: string; value: string; sub?: string; subTone?: Tone }) {
-  return (
-    <div className="min-w-0 rounded-xl bg-slate-900/[0.025] px-2.5 py-2">
-      <div className="truncate text-[9px] font-semibold tracking-[0.1em] text-subtle uppercase">{label}</div>
-      <div className="num mt-0.5 truncate text-[12.5px] font-semibold text-ink">{value}</div>
-      {sub && (
-        <div className="num truncate text-[10px] font-semibold" style={{ color: TONE_HEX[subTone] }}>
-          {sub}
+            <span>Status</span>
+            <span className="text-right">Arrives</span>
+            {wide && <span className="text-right">Invoice</span>}
+          </div>
+          {rows.length === 0 && empty}
+          <ol>
+            <AnimatePresence initial={false}>
+              {rows.map((r) => {
+                const lamp = lampOf(r);
+                const on = r.id === openId;
+                const late = r.etaDeltaH > 1;
+                const planned = r.etaH - r.etaDeltaH;
+                return (
+                  <motion.li key={r.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} className="border-b border-[var(--color-hairline)] last:border-0">
+                    <button onClick={() => onOpen(r)} aria-expanded={on} className={clsx('grid w-full items-center gap-4 px-4 py-2.5 text-left transition-colors', cols, on ? 'bg-white' : 'hover:bg-white/60')}>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13.5px] font-semibold text-ink">
+                          {r.origin} to {r.destination}
+                        </span>
+                        <span className="num mt-0.5 block truncate text-[11.5px] text-subtle">
+                          {r.id.replace('SHP-', '')} <span className="font-sans">{r.cargo}</span>
+                        </span>
+                      </span>
+                      <span className="relative block h-9">
+                        {weeks.map((w) => (
+                          <span key={w} className="absolute inset-y-[-10px] w-px bg-[rgb(28_35_33/0.07)]" style={{ left: `${pct(w)}%` }} />
+                        ))}
+                        <span className="absolute inset-y-[-10px] w-px bg-[rgb(28_35_33/0.5)]" style={{ left: `${pct(nowH)}%` }} />
+                        {cursor !== null && <span className="absolute inset-y-[-10px] w-px bg-[rgb(28_35_33/0.25)]" style={{ left: `${pct(cursor)}%` }} />}
+                        {r.spans.map(([a, b], i) => {
+                          const x0 = pct(a);
+                          const w = pct(b) - x0;
+                          if (pct(b) <= 0 || x0 >= 100) return null;
+                          const Icon = ICON[r.legs[i].mode];
+                          return (
+                            <span
+                              key={i}
+                              className="absolute top-1/2 h-[14px] -translate-y-1/2 overflow-hidden rounded-[3px]"
+                              style={{ left: `calc(${x0}% + 1px)`, width: `max(3px, calc(${w}% - 2px))`, background: r.progress >= 1 ? '#c6cbc4' : AHEAD[lamp] }}
+                              title={`${MODE[r.legs[i].mode]}, ${Math.round(r.legs[i].km).toLocaleString('en-IN')} km`}
+                            >
+                              <span className="absolute inset-y-0 left-0 bg-[#3b4743]" style={{ width: `${r.legs[i].progress * 100}%`, opacity: r.progress >= 1 ? 0.55 : 1 }} />
+                              {w > 6 && <Icon size={11} className="absolute top-1/2 left-1.5 -translate-y-1/2" style={{ color: r.legs[i].progress > 0.15 ? '#fff' : '#2c3431' }} />}
+                            </span>
+                          );
+                        })}
+                        {late && (
+                          <span className="absolute top-1/2 h-[22px] -translate-y-1/2 border-x border-dashed" style={{ left: `${pct(planned)}%`, width: `${Math.max(0.4, pct(r.etaH) - pct(planned))}%`, borderColor: LATE }} title={`Planned ${formatStamp(planned, r.destTz)}`} />
+                        )}
+                      </span>
+                      <span className="flex min-w-0 items-center gap-2 text-[12.5px] text-ink">
+                        <LampDot state={lamp} blink={r.status.alert} />
+                        <span className="truncate">{r.status.label}</span>
+                      </span>
+                      <span className="text-right leading-tight">
+                        <span className="num block text-[12.5px] font-semibold whitespace-nowrap text-ink">{formatStamp(r.etaH, r.destTz).slice(4, 16)}</span>
+                        <span className="num text-[11px]" style={{ color: late ? LATE : 'var(--color-subtle)' }}>
+                          {r.progress >= 1 ? 'delivered' : Math.abs(r.etaDeltaH) < 0.25 ? 'on plan' : formatDelta(r.etaDeltaH)}
+                        </span>
+                      </span>
+                      {wide && <span className="num text-right text-[12.5px] text-ink">{formatUsd(r.valueUsd)}</span>}
+                    </button>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ol>
         </div>
-      )}
-    </div>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[var(--color-hairline)] px-4 py-2.5 text-[11.5px] text-muted">
+        <Key c="#3b4743">Run</Key>
+        <Key c={AHEAD.green}>To run</Key>
+        <Key c={AHEAD.amber}>To run, at risk</Key>
+        <Key c={AHEAD.red}>To run, held</Key>
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3.5 border-x border-dashed" style={{ borderColor: LATE }} /> Planned arrival to forecast
+        </span>
+      </div>
+    </section>
   );
 }
 
-/* --- Bits ------------------------------------------------------------------------------ */
-
-function deltaTone(h: number): 'emerald' | 'amber' | 'cobalt' | 'slate' {
-  if (Math.abs(h) < 0.25) return 'emerald';
-  return h > 0 ? 'amber' : 'cobalt';
-}
-
-function Co2Tag({ kg, heavy }: { kg: number; heavy?: boolean }) {
+function Key({ c, children }: { c: string; children: ReactNode }) {
   return (
-    <span
-      className={`num inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${heavy ? 'bg-amber/[0.08] text-amber shadow-[inset_0_0_0_1px_rgb(217_119_6/0.18)]' : 'bg-emerald/[0.08] text-emerald shadow-[inset_0_0_0_1px_rgb(5_150_105/0.15)]'}`}
-      title={heavy ? 'Carbon-heavy: includes an air leg' : 'Scope 3 transport emissions'}
-    >
-      <Leaf size={10} />
-      {formatKg(kg)}
+    <span className="flex items-center gap-1.5">
+      <span className="h-2.5 w-4 rounded-[2px]" style={{ background: c }} /> {children}
     </span>
   );
 }
 
-function Baton({ r }: { r: PortfolioRow }) {
-  const hex = TONE_HEX[ROLES[r.baton.role].tone];
-  return (
-    <div className="flex min-w-0 items-center gap-2" title={`${ROLES[r.baton.role].label} holds the baton: ${r.baton.task}`}>
-      <span
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10.5px] font-semibold"
-        style={{ color: hex, background: `color-mix(in oklab, ${hex} 12%, var(--color-paper))`, boxShadow: `0 0 0 2px white, 0 0 0 3.5px color-mix(in oklab, ${hex} 55%, transparent)` }}
-      >
-        {r.baton.initials}
-      </span>
-      <div className="min-w-0 leading-tight">
-        <div className="flex items-center gap-1.5">
-          <span className="max-w-[110px] truncate text-[11.5px] font-semibold text-ink">{r.baton.person}</span>
-          <RoleBadge role={r.baton.role} />
-        </div>
-        <div className="max-w-[170px] truncate text-[10.5px] text-muted">{r.baton.task}</div>
-      </div>
-    </div>
-  );
-}
+/* --- Detail ------------------------------------------------------------------------------------ */
 
-function TrackButton({ id, compact = false }: { id: string; compact?: boolean }) {
+function Detail({ r, nowH, onClose }: { r: PortfolioRow; nowH: number; onClose: () => void }) {
   const track = useShipment((s) => s.trackShipment);
+  const goTo = useShipment((s) => s.setView);
+  const [all, setAll] = useState(false);
+  const lamp = lampOf(r);
+  const role = ROLES[r.baton.role];
+  const done = r.steps.filter((s) => s.status === 'done').length;
+  const at = r.steps.findIndex((s) => s.status !== 'done');
+  const from = Math.max(0, (at < 0 ? r.steps.length : at) - 1);
+  const steps = all ? r.steps : r.steps.slice(from, from + 4);
+  const cur = r.legs.findIndex((l) => l.progress < 1);
   return (
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        track(id);
-      }}
-      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-[11.5px] font-semibold whitespace-nowrap text-cobalt transition-colors hover:bg-cobalt/[0.08]"
-      aria-label={`Track ${id} on the 3D globe`}
-    >
-      {compact ? 'Track' : 'Track on 3D Globe'} <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
-    </button>
+    <motion.aside initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }} aria-label={`${r.id} detail`} className="glass overflow-hidden rounded-[8px]">
+      <header className="flex items-start justify-between gap-3 px-5 pt-4">
+        <div className="min-w-0">
+          <h2 className="plate-title text-[24px] leading-[1.05] text-ink">
+            {r.origin} to {r.destination}
+          </h2>
+          <p className="num mt-1.5 text-[12px] text-muted">{r.id}</p>
+        </div>
+        <button onClick={onClose} aria-label="Close detail" className="grid h-8 w-8 shrink-0 place-items-center rounded-[5px] text-muted hover:bg-black/5 hover:text-ink">
+          <X size={16} />
+        </button>
+      </header>
+
+      <div className="mx-5 mt-4 rounded-[6px] bg-[var(--graphite)] px-4 py-3.5 text-white">
+        <div className="flex items-center gap-2 text-[13px] font-semibold">
+          <LampDot state={lamp} blink={r.status.alert} /> {r.status.label}
+        </div>
+        <div className="mt-2 flex items-end justify-between">
+          <span className="num text-[24px] leading-none font-semibold">{r.progress >= 1 ? 'Arrived' : formatDuration(Math.max(0, r.etaH - nowH))}</span>
+          <span className="text-right text-[12px] text-white/70">
+            {r.progress >= 1 ? '' : 'to delivery'}
+            <span className="num block text-white">{formatStamp(r.etaH, r.destTz).slice(0, 16)}</span>
+          </span>
+        </div>
+      </div>
+
+      <ol className="px-5 pt-5" aria-label="Legs">
+        {r.legs.map((l, i) => {
+          const Icon = ICON[l.mode];
+          const here = i === cur && l.progress > 0;
+          return (
+            <li key={i} className="relative grid grid-cols-[22px_1fr] gap-x-3 pb-4">
+              <span className="relative flex justify-center">
+                <span className={clsx('relative z-10 mt-[3px] h-[11px] w-[11px] rounded-full border-2', l.progress > 0 ? 'border-[var(--graphite)] bg-[var(--graphite)]' : 'border-[#9aa19a] bg-[var(--plate)]')} />
+                <span className="absolute top-[14px] bottom-[-20px] w-[3px] rounded-full bg-[#cfd3cb]">
+                  <span className="block w-full rounded-full bg-[var(--graphite)]" style={{ height: `${l.progress * 100}%` }} />
+                </span>
+                {here && (
+                  <span className="absolute z-10 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-[5px] bg-[var(--lever)] text-white shadow-[0_3px_8px_-2px_rgb(39_71_184/0.7)]" style={{ top: `calc(26px + ${l.progress} * (100% - 28px))` }}>
+                    <Icon size={13} />
+                  </span>
+                )}
+              </span>
+              <div className="pb-1">
+                <div className="text-[13.5px] font-semibold text-ink">{r.nodes[i] ?? r.origin}</div>
+                <div className="mt-2 flex items-center gap-2 text-[12.5px] text-muted">
+                  <Icon size={14} /> {MODE[l.mode]}
+                  <span className="num">{Math.round(l.km).toLocaleString('en-IN')} km</span>
+                  <span className="num ml-auto">{formatKg(l.co2Kg)} CO₂e</span>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+        <li className="grid grid-cols-[22px_1fr] gap-x-3">
+          <span className="flex justify-center">
+            <span className={clsx('relative z-10 mt-[3px] h-[11px] w-[11px] rounded-full border-2', r.progress >= 1 ? 'border-[var(--graphite)] bg-[var(--graphite)]' : 'border-[#9aa19a] bg-[var(--plate)]')} />
+          </span>
+          <div className="text-[13.5px] font-semibold text-ink">{r.nodes[r.legs.length] ?? r.destination}</div>
+        </li>
+      </ol>
+
+      <div className="mt-5 border-t border-[var(--color-hairline)] px-5 py-4">
+        <p className="text-[13px] font-semibold text-ink">{r.baton.task}</p>
+        <p className="mt-0.5 text-[12.5px] text-muted">
+          Next move, with {r.baton.person}, {role.label.toLowerCase()}
+        </p>
+        <button onClick={() => track(r.id)} className="lever-btn mt-3 w-full">
+          <Globe2 size={15} /> Follow on the globe <ArrowRight size={15} />
+        </button>
+        {r.live && (
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button onClick={() => goTo('documents')} className="key-btn">
+              <FileCheck2 size={14} /> Documents
+            </button>
+            <button onClick={() => goTo('comms')} className="key-btn">
+              <MessageSquare size={14} /> Messages
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-[var(--color-hairline)] px-5 py-4">
+        <div className="flex items-baseline justify-between">
+          <h3 className="text-[13.5px] font-semibold text-ink">
+            Milestones{' '}
+            <span className="num font-normal text-subtle">
+              {done} of {r.steps.length}
+            </span>
+          </h3>
+          <button onClick={() => setAll((v) => !v)} className="text-[12px] font-semibold text-[var(--lever)] hover:underline">
+            {all ? 'Show fewer' : 'Show all'}
+          </button>
+        </div>
+        <ul className="mt-2">
+          {steps.map((s) => (
+            <li key={s.label} className="flex items-center gap-2.5 py-1.5 text-[12.5px]">
+              <LampDot state={s.status === 'done' ? 'green' : s.status === 'blocked' ? 'red' : s.status === 'risk' ? 'amber' : s.status === 'active' ? 'white' : 'off'} blink={s.status === 'active'} />
+              <span className={clsx('min-w-0 flex-1 truncate', s.status === 'done' ? 'text-muted' : 'text-ink')}>{s.label}</span>
+              <span className="num text-[11.5px] text-subtle">{formatStamp(s.atH).slice(4, 16)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-3 border-t border-[var(--color-hairline)] px-5 py-4 text-[12.5px]">
+        {[
+          ['Cargo', r.cargo],
+          ['Carrier', r.carrier],
+          ['Invoice', formatUsd(r.valueUsd)],
+          ['Gross weight', `${r.grossKg.toLocaleString('en-IN')} kg`],
+          ['HS code', r.hsCode],
+          ['Forwarder', r.forwarder],
+        ].map(([k, v]) => (
+          <div key={k} className="min-w-0">
+            <dt className="text-subtle">{k}</dt>
+            <dd className="mt-0.5 leading-snug text-ink">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </motion.aside>
   );
 }

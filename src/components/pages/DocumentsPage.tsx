@@ -1,243 +1,97 @@
 import { useEffect, useMemo, useState } from 'react';
+import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  BadgeCheck,
-  Building2,
-  Check,
-  Copy,
-  Eye,
-  Factory,
-  FileText,
-  Fingerprint,
-  Handshake,
-  Lock,
-  Plane,
-  RefreshCw,
-  ScanText,
-  Ship,
-  ShieldCheck,
-} from 'lucide-react';
+import { BadgeCheck, Building2, Check, Copy, Factory, Fingerprint, Handshake, Plane, RefreshCw, Ship } from 'lucide-react';
 
-import { Card, DashPage, Pill, RoleBadge, Segmented, ShipmentPicker } from '@/components/dash/kit';
+import { DashPage, Segmented, ShipmentPicker } from '@/components/dash/kit';
 import { ComplianceTab } from '@/components/autopilot/ComplianceTab';
+import { Clearance } from '@/components/documents/Clearance';
+import { Vault } from '@/components/documents/Vault';
+import { SharedDocs } from '@/components/panel/SharedDocs';
 import { useAutopilotTarget } from '@/autopilot/registry';
 import { useAutopilot, type DocsTab } from '@/autopilot/store';
 import { T } from '@/autopilot/targets';
 import { XrayStudio } from '@/components/xray/DocXrayModal';
 import { FLEET } from '@/data/fleet';
-import { FLAGSHIP, ROLE_ORDER, ROLES, type Access, type DocMeta, type Role, type ShipmentId } from '@/data/shipment';
+import { FLAGSHIP, type Role, type ShipmentId } from '@/data/shipment';
 import { formatStamp, hourToDate } from '@/lib/format';
 import { sha256Hex } from '@/lib/hash';
-import { TONE_HEX, type Tone } from '@/lib/palette';
+import { TONE_HEX } from '@/lib/palette';
 import { milestoneStatuses, type Schedule } from '@/lib/schedule';
-import { docState, type DocState } from '@/components/dash/docState';
 import { partyOf, useScheduleFor, useShipment, type ShipmentState } from '@/store/shipment';
-
-import { SharedDocs } from '@/components/panel/SharedDocs';
 
 export default function DocumentsPage() {
   const id = useShipment((s) => s.selected);
   const setView = useShipment((s) => s.setView);
   const tab = useAutopilot((s) => s.ws.docsTab);
+  const planned = useAutopilot((s) => !!s.brief.intent);
   const setTab = (v: DocsTab) => useAutopilot.getState().setWs({ docsTab: v });
   const tabRef = useAutopilotTarget<HTMLDivElement>(T.documents.tab, { select: (v) => (v === 'vault' || v === 'compliance') && setTab(v) });
+  const [docId, setDocId] = useState<string | null>(null);
+  // A plan made with the autopilot has its own checklist; show it first while one is open.
+  const [live, setLive] = useState(false);
+  const onPlan = planned && !live;
+  const show = (anchor: string) => {
+    setTab('vault');
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+  };
   return (
     <DashPage
       view="documents"
-      subtitle="One vault for every trade document. AI X-Ray reconciles key fields across documents, RBAC decides who sees what, and every signature is chained by SHA-256."
-      actions={tab === 'vault' ? <ShipmentPicker /> : undefined}
+      subtitle={tab === 'vault' ? 'The papers on this shipment, checked against each other, with access set seat by seat.' : 'What each gate asks for, who owes it, and what is already proven.'}
+      actions={tab === 'vault' || !onPlan ? <ShipmentPicker /> : undefined}
     >
-      <div ref={tabRef} className="mb-4 w-fit">
-        <Segmented
-          id="docs-tab"
-          label="Documents view"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'vault', label: 'Vault & X-Ray' },
-            { value: 'compliance', label: 'Compliance' },
-          ]}
-        />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div ref={tabRef} className="w-fit">
+          <Segmented
+            id="docs-tab"
+            label="Documents view"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'vault', label: 'Documents' },
+              { value: 'compliance', label: 'Compliance' },
+            ]}
+          />
+        </div>
+        {tab === 'compliance' && planned && (
+          <Segmented
+            id="compliance-source"
+            label="Compliance for"
+            value={onPlan ? 'plan' : 'live'}
+            onChange={(v) => setLive(v === 'live')}
+            options={[
+              { value: 'plan', label: 'Autopilot plan' },
+              { value: 'live', label: 'Live shipment' },
+            ]}
+          />
+        )}
       </div>
       {tab === 'compliance' ? (
-        <ComplianceTab />
+        onPlan ? (
+          <ComplianceTab />
+        ) : (
+          <Clearance
+            key={id}
+            id={id}
+            onOpenDoc={(d) => {
+              setDocId(d);
+              show('vault');
+            }}
+            onXray={() => show('xray')}
+          />
+        )
       ) : (
-        <>
-          <section className="glass overflow-hidden rounded-[8px]">
+        <div className="flex flex-col gap-5">
+          <section id="xray" className="glass scroll-mt-4 overflow-hidden rounded-[8px]">
             <XrayStudio key={id} shipment={id} onContinue={() => setView('tower')} />
           </section>
-
-          <div className="mt-4 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4 max-[1180px]:grid-cols-1">
-            <DocumentMatrix id={id} />
-            <ChainOfCustody id={id} />
-          </div>
-          <div className="mt-4">
-            <SharedDocs />
-          </div>
-        </>
+          <Vault id={id} docId={docId} onPick={setDocId} />
+          <ChainOfCustody id={id} />
+          <SharedDocs />
+        </div>
       )}
     </DashPage>
-  );
-}
-
-/* --- Smart document matrix ------------------------------------------------------------- */
-
-/** OCR / extraction confidence per document type. Digital-native filings read 100%. */
-const OCR: Record<string, number | 'api'> = {
-  ci: 99.4,
-  pl: 98.9,
-  ebl: 99.7,
-  awb: 99.5,
-  sb: 'api',
-  ewb: 'api',
-  vgm: 98.6,
-  eir: 97.8,
-  coo: 99.1,
-  temp: 'api',
-  coa: 98.2,
-};
-
-function DocumentMatrix({ id }: { id: ShipmentId }) {
-  const def = FLEET[id];
-  const role = useShipment((s) => s.role);
-  const schedule = useScheduleFor(id);
-  const state = useShipment();
-  const statuses = milestoneStatuses(schedule, state.nowH, state.nowH);
-  const visible = def.documents.filter((d) => d.access[role] !== 'none').length;
-
-  return (
-    <Card
-      eyebrow="Smart document matrix"
-      title={`${def.documents.length} documents · ${visible} visible to ${ROLES[role].short}`}
-      action={<AccessLegend />}
-    >
-      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-        {def.documents.map((d) => (
-          <DocCard key={d.id} doc={d} role={role} state={docState(id, d, state, statuses)} />
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-const ACCESS_STYLE: Record<Access, { label: string; icon: React.ReactNode }> = {
-  full: { label: 'Full access', icon: <Check size={9} strokeWidth={3} /> },
-  view: { label: 'View only', icon: <Eye size={9} /> },
-  redacted: { label: 'Pricing redacted', icon: <Lock size={9} /> },
-  none: { label: 'No access', icon: null },
-};
-
-function AccessChip({ role, access, me }: { role: Role; access: Access; me: boolean }) {
-  const hex = TONE_HEX[ROLES[role].tone];
-  const style =
-    access === 'full'
-      ? { color: 'white', background: hex }
-      : access === 'view'
-        ? { color: hex, background: 'white', boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${hex} 45%, transparent)` }
-        : access === 'redacted'
-          ? { color: TONE_HEX.amber, background: `color-mix(in oklab, ${TONE_HEX.amber} 10%, var(--color-paper))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${TONE_HEX.amber} 30%, transparent)` }
-          : { color: '#94A3B8', background: 'rgba(15,23,42,0.04)' };
-  return (
-    <span
-      className={`num inline-flex h-[20px] items-center gap-0.5 rounded-md px-1.5 text-[9.5px] font-bold ${access === 'none' ? 'line-through' : ''}`}
-      style={{ ...style, outline: me ? '2px solid rgba(15,23,42,0.75)' : undefined, outlineOffset: 1 }}
-      title={`${ROLES[role].label}: ${ACCESS_STYLE[access].label}`}
-    >
-      {ACCESS_STYLE[access].icon}
-      {ROLES[role].short}
-    </span>
-  );
-}
-
-function AccessLegend() {
-  return (
-    <div className="flex flex-wrap items-center gap-2.5 text-[10px] text-muted max-md:hidden">
-      {(['full', 'view', 'redacted', 'none'] as Access[]).map((a) => (
-        <span key={a} className="flex items-center gap-1">
-          <span
-            className="h-2.5 w-2.5 rounded-sm"
-            style={{
-              background: a === 'full' ? TONE_HEX.cobalt : a === 'redacted' ? `color-mix(in oklab, ${TONE_HEX.amber} 25%, var(--color-paper))` : a === 'view' ? 'var(--color-paper)' : 'rgba(15,23,42,0.08)',
-              boxShadow: a === 'view' ? `inset 0 0 0 1px ${TONE_HEX.cobalt}` : undefined,
-            }}
-          />
-          {ACCESS_STYLE[a].label}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function DocCard({ doc, role, state }: { doc: DocMeta; role: Role; state: DocState }) {
-  const mine = doc.access[role];
-  const ocr = OCR[doc.id] ?? 98.4;
-  const locked = mine === 'none';
-  return (
-    <motion.div
-      layout
-      className="relative overflow-hidden rounded-2xl border bg-paper p-3.5 shadow-[0_1px_2px_rgb(15_23_42/0.04)]"
-      style={{ borderColor: state.tone === 'crimson' ? 'rgba(220,38,38,0.35)' : 'rgba(15,23,42,0.08)' }}
-    >
-      <div className={locked ? 'pointer-events-none blur-[3px] select-none' : ''}>
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-start gap-2.5">
-            <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-900/[0.04] text-muted">
-              <FileText size={15} />
-            </span>
-            <div className="min-w-0 leading-tight">
-              <div className="truncate text-[12.5px] font-semibold text-ink">{doc.name}</div>
-              <div className="num mt-0.5 truncate text-[10.5px] text-muted">{doc.ref}</div>
-            </div>
-          </div>
-          <Pill tone={state.tone} pulse={state.pulse}>
-            {state.label}
-          </Pill>
-        </div>
-
-        <div className="mt-3 flex items-center gap-2">
-          <ScanText size={12} className="shrink-0 text-subtle" />
-          <span className="w-[74px] shrink-0 text-[10px] font-semibold tracking-[0.08em] text-subtle uppercase">{ocr === 'api' ? 'Source' : 'OCR conf.'}</span>
-          {ocr === 'api' ? (
-            <span className="text-[11px] font-semibold text-emerald">Digital filing · API</span>
-          ) : (
-            <>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/[0.06]">
-                <motion.div
-                  className="h-full rounded-full"
-                  style={{ background: ocr >= 99 ? TONE_HEX.emerald : TONE_HEX.cobalt }}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${(ocr - 90) * 10}%` }}
-                  transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-                />
-              </div>
-              <span className="num w-[42px] text-right text-[11px] font-semibold text-ink">{ocr.toFixed(1)}%</span>
-            </>
-          )}
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1">
-            {ROLE_ORDER.map((r) => (
-              <AccessChip key={r} role={r} access={doc.access[r]} me={r === role} />
-            ))}
-          </div>
-          <span className="text-[10px] text-subtle">
-            by {doc.issuer === 'customs' ? 'ICEGATE' : doc.issuer === 'gst' ? 'GSTN' : ROLES[doc.issuer].short}
-          </span>
-        </div>
-      </div>
-      {locked && (
-        <div className="absolute inset-0 grid place-items-center bg-paper/55 p-3 text-center">
-          <div>
-            <span className="mx-auto grid h-8 w-8 place-items-center rounded-full bg-slate-900/[0.06] text-muted">
-              <Lock size={14} />
-            </span>
-            <div className="mt-1.5 text-[11.5px] font-semibold text-ink">{doc.name}</div>
-            <div className="mt-0.5 max-w-[230px] text-[10.5px] leading-snug text-muted">{doc.restriction ?? 'Not shared with your role.'}</div>
-          </div>
-        </div>
-      )}
-    </motion.div>
   );
 }
 
@@ -359,76 +213,43 @@ function ChainOfCustody({ id }: { id: ShipmentId }) {
   const signed = steps.filter((s) => s.status === 'signed').length;
 
   return (
-    <Card
-      eyebrow="Tamper-proof chain of custody"
-      title={doc}
-      action={
-        <Pill tone={signed === steps.length ? 'emerald' : 'cobalt'}>
-          {signed}/{steps.length} signed
-        </Pill>
-      }
-    >
-      <ol className="relative grid grid-cols-4 gap-2 max-sm:grid-cols-2 max-sm:gap-y-5">
+    <section className="glass rounded-[8px] px-6 pt-5 pb-6" aria-label="Who signed the title document">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[17px] font-semibold text-ink">
+          Who has signed <span className="num text-[15px]">{doc.replace('e-BL ', '').replace('e-AWB ', '')}</span>
+        </h2>
+        <span className="text-[13px] text-muted">
+          <span className="num text-ink">{signed}</span> of <span className="num text-ink">{steps.length}</span> signatures. Select a fingerprint to check it.
+        </span>
+      </header>
+      <ol className="mt-6 grid grid-cols-4 max-md:grid-cols-1 max-md:gap-5">
         {steps.map((s, i) => {
           const Icon = s.party === 'Carrier' && id === 'SHP-2611-0519' ? Plane : STEP_ICON[s.party];
-          const tone: Tone = s.status === 'signed' ? 'emerald' : s.status === 'blocked' ? 'crimson' : 'slate';
-          const hex = TONE_HEX[tone];
-          const nextSigned = steps[i + 1]?.status === 'signed';
+          const ok = s.status === 'signed';
           const hash = list[i];
           return (
-            <li key={s.party} className="relative flex flex-col items-center text-center">
-              {i < steps.length - 1 && (
-                <span
-                  className="absolute top-[19px] left-[calc(50%+24px)] h-[2px] w-[calc(100%-40px)] max-sm:hidden"
-                  style={{
-                    background: s.status === 'signed' && nextSigned ? TONE_HEX.emerald : 'repeating-linear-gradient(90deg, rgba(15,23,42,0.18) 0 5px, transparent 5px 10px)',
-                  }}
-                />
-              )}
-              <span
-                className="relative grid h-10 w-10 place-items-center rounded-full"
-                style={{
-                  color: s.status === 'signed' ? 'white' : hex,
-                  background: s.status === 'signed' ? hex : 'white',
-                  boxShadow: s.status === 'signed' ? `0 6px 16px -6px ${hex}` : `inset 0 0 0 1.5px color-mix(in oklab, ${hex} 45%, transparent)`,
-                }}
-              >
-                <Icon size={16} />
-                {s.status === 'signed' && (
-                  <span className="absolute -right-0.5 -bottom-0.5 grid h-4 w-4 place-items-center rounded-full bg-paper text-emerald shadow-[0_0_0_1px_rgb(5_150_105/0.3)]">
+            <li key={s.party} className="relative pr-6">
+              {i < steps.length - 1 && <span className={clsx('absolute top-[19px] right-2 left-[50px] max-md:hidden', ok && steps[i + 1].status === 'signed' ? 'h-[3px] rounded-full bg-[var(--graphite)]' : 'border-t-2 border-dashed border-[#a9b0a9]')} />}
+              <span className={clsx('relative grid h-10 w-10 place-items-center rounded-[7px]', ok ? 'bg-[var(--graphite)] text-white' : s.status === 'blocked' ? 'bg-white text-[var(--color-crimson)] shadow-[inset_0_0_0_2px_var(--color-crimson)]' : 'bg-white text-muted shadow-[inset_0_0_0_1px_rgb(28_35_33/0.3)]')}>
+                <Icon size={17} />
+                {ok && (
+                  <span className="absolute -right-1 -bottom-1 grid h-4 w-4 place-items-center rounded-full bg-[#1c6b45] text-white">
                     <Check size={10} strokeWidth={3} />
                   </span>
                 )}
               </span>
-              <div className="mt-2 flex items-center gap-1 text-[11.5px] font-semibold text-ink">
-                {s.party}
-                {s.role && <RoleBadge role={s.role} />}
-              </div>
-              <div className="mt-0.5 line-clamp-1 max-w-full text-[10.5px] text-muted" title={s.org}>
-                {s.org}
-              </div>
-              <div className="mt-1 line-clamp-2 min-h-[28px] text-[10.5px] leading-snug text-ink">{s.action}</div>
-              <div className="num mt-1 text-[10px] font-semibold" style={{ color: hex }}>
-                {s.status === 'signed' ? formatStamp(s.atH).slice(4, 16) : s.status === 'blocked' ? 'Blocked' : `Due ${formatStamp(s.atH).slice(4, 10)}`}
-              </div>
-              {hash ? (
-                <button
-                  onClick={() => setOpen(open === i ? null : i)}
-                  className="num mt-1.5 inline-flex items-center gap-1 rounded-md bg-emerald/[0.08] px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald shadow-[inset_0_0_0_1px_rgb(5_150_105/0.18)] transition-colors hover:bg-emerald/[0.14]"
-                  aria-expanded={open === i}
-                  aria-label={`SHA-256 of ${s.party} signature, ${hash}`}
-                >
-                  <Fingerprint size={10} />
-                  {hash.slice(0, 6)}…{hash.slice(-4)}
+              <h3 className="mt-3 text-[13.5px] font-semibold text-ink">{s.org}</h3>
+              <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{s.action.replace(' · ', ', ')}</p>
+              <p className={clsx('mt-1.5 text-[12.5px]', s.status === 'blocked' ? 'font-semibold text-[var(--color-crimson)]' : 'text-ink')}>{ok ? <span className="num">{formatStamp(s.atH).slice(4, 16)}</span> : (s.note ?? `Due ${formatStamp(s.atH).slice(4, 10)}`)}</p>
+              {hash && (
+                <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} aria-label={`Check the ${s.party} signature`} className={clsx('num mt-2 inline-flex h-7 items-center gap-1.5 rounded-[4px] px-2 text-[11.5px] text-ink transition-colors', open === i ? 'bg-white shadow-[inset_0_0_0_1.5px_var(--graphite)]' : 'bg-[rgb(28_35_33/0.07)] hover:bg-[rgb(28_35_33/0.12)]')}>
+                  <Fingerprint size={12} /> {hash.slice(0, 6)}…{hash.slice(-4)}
                 </button>
-              ) : (
-                <span className="mt-1.5 text-[9.5px] text-subtle">{s.note ?? 'Awaiting signature'}</span>
               )}
             </li>
           );
         })}
       </ol>
-
       <AnimatePresence initial={false}>
         {open !== null && list[open] && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
@@ -436,13 +257,7 @@ function ChainOfCustody({ id }: { id: ShipmentId }) {
           </motion.div>
         )}
       </AnimatePresence>
-      {open === null && (
-        <p className="mt-4 flex items-center gap-1.5 text-[11px] text-muted">
-          <ShieldCheck size={13} className="text-emerald" />
-          Each signature hashes its record together with the previous signature's hash. Click a hash to verify it.
-        </p>
-      )}
-    </Card>
+    </section>
   );
 }
 
@@ -493,32 +308,32 @@ function Verifier({ doc, steps, hashes, index }: { doc: string; steps: Step[]; h
   };
 
   return (
-    <div className="mt-4 rounded-2xl bg-[#F7F9FC] p-4 shadow-[inset_0_0_0_1px_var(--hud-ring)]">
+    <div className="well mt-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="eyebrow">Signature {index + 1} · {steps[index].party}</div>
+        <div className="text-[13.5px] font-semibold text-ink">Signature {index + 1}, {steps[index].org}</div>
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => void copy()}
             aria-label="Copy SHA-256 hash"
-            className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-muted transition-colors hover:bg-paper hover:text-ink"
+            className="key-btn !h-8"
           >
             {copied ? <Check size={12} className="text-emerald" /> : <Copy size={12} />} {copied ? 'Copied' : 'Copy'}
           </button>
           <button
             onClick={verify}
             disabled={busy}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-ink px-2.5 text-[11px] font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
+            className="key-btn !h-8 disabled:opacity-60"
           >
-            <RefreshCw size={12} className={busy ? 'animate-spin' : ''} /> Re-verify SHA-256
+            <RefreshCw size={12} className={busy ? 'animate-spin' : ''} /> Check again
           </button>
         </div>
       </div>
-      <div className="num mt-2 grid grid-cols-4 gap-x-2 text-[11px] font-semibold break-all text-ink max-sm:grid-cols-2">
+      <div className="num mt-2 grid grid-cols-4 gap-x-2 text-[12.5px] font-semibold break-all text-ink max-sm:grid-cols-2">
         {[0, 1, 2, 3].map((q) => (
           <span key={q}>{hash.slice(q * 16, q * 16 + 16)}</span>
         ))}
       </div>
-      <pre className="num scroll-quiet mt-3 max-h-[150px] overflow-auto rounded-xl bg-paper p-3 text-[10.5px] leading-relaxed text-muted shadow-[inset_0_0_0_1px_var(--hud-ring)]">
+      <pre className="num scroll-quiet mt-3 max-h-[170px] overflow-auto rounded-[5px] bg-[#fbfbf8] p-3 text-[12px] leading-relaxed text-muted">
         {JSON.stringify(payload, null, 2)}
       </pre>
       <AnimatePresence>
@@ -527,11 +342,11 @@ function Verifier({ doc, steps, hashes, index }: { doc: string; steps: Step[]; h
             key={result.at}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-2.5 flex items-center gap-1.5 text-[11.5px] font-semibold"
+            className="mt-2.5 flex items-center gap-1.5 text-[13px] font-semibold"
             style={{ color: result.ok ? TONE_HEX.emerald : TONE_HEX.crimson }}
           >
             <BadgeCheck size={14} />
-            {result.ok ? `Hash matches · chain intact back to genesis · verified ${result.at}` : 'Hash mismatch · record altered'}
+            {result.ok ? `Fingerprint matches. The chain is intact, checked at ${result.at}.` : 'Fingerprint does not match. The record was changed.'}
           </motion.div>
         )}
       </AnimatePresence>

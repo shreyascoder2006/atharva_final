@@ -1,74 +1,17 @@
 import { useMemo, useRef, useState } from 'react';
-import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Check, FileSpreadsheet, FileText, Plug, RefreshCw, Upload } from 'lucide-react';
+import { ArrowRight, Check, FileSpreadsheet, Upload } from 'lucide-react';
 
+import { formatMoney, INR_PER, type Currency } from '@/lib/money';
 import { useCollab, usePersona, type ImportedOrder } from '@/store/collab';
 import { useShipment } from '@/store/shipment';
 import { LampDot } from './RoutePanel';
 import { Plate } from './kit';
 
-/* --- Connectors -------------------------------------------------------------------------- */
-
-function ago(ms?: number) {
-  if (!ms) return 'never';
-  const m = Math.round((Date.now() - ms) / 60000);
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
-}
-
-export function ConnectorsPlate() {
-  const connectors = useCollab((s) => s.connectors);
-  const setConnector = useCollab((s) => s.setConnector);
-  const sync = (id: string) => {
-    setConnector(id, { status: 'syncing' });
-    setTimeout(() => {
-      const c = useCollab.getState().connectors.find((x) => x.id === id);
-      setConnector(id, { status: 'connected', lastSync: Date.now(), records: (c?.records ?? 0) + 3 + Math.floor(Math.random() * 9) });
-    }, 1400);
-  };
-  return (
-    <Plate title="Your systems" meta="Pull orders and invoices from the books you already keep. Nothing is re-typed." pad={false}>
-      <ul className="grid grid-cols-3 max-xl:grid-cols-2 max-md:grid-cols-1">
-        {connectors.map((c, i) => (
-          <li key={c.id} className={clsx('flex flex-col gap-3 border-[var(--color-hairline)] p-5', i % 3 !== 2 && 'xl:border-r', i < connectors.length - 3 && 'border-b', 'max-xl:border-b')}>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="text-[14px] font-semibold text-ink">{c.name}</div>
-                <div className="text-[12px] text-muted">
-                  {c.kind} · {c.method}
-                </div>
-              </div>
-              <LampDot state={c.status === 'connected' ? 'green' : c.status === 'syncing' ? 'amber' : 'off'} blink={c.status === 'syncing'} />
-            </div>
-            <div className="num text-[12px] text-subtle">{c.status === 'proposed' ? 'Proposed: designed, not built' : c.status === 'available' ? 'Not connected' : c.status === 'syncing' ? 'Syncing…' : `${c.records ?? 0} records · synced ${ago(c.lastSync)}`}</div>
-            <div className="mt-auto">
-              {c.status === 'proposed' ? (
-                <a href={c.doc} target="_blank" rel="noreferrer" className="key-btn !h-8 !text-[12px]">
-                  <FileText size={13} /> Read the integration plan
-                </a>
-              ) : c.id === 'csv' ? (
-                <a href="#import" className="key-btn !h-8 !text-[12px]">
-                  <Upload size={13} /> Import a file
-                </a>
-              ) : c.status === 'available' ? (
-                <button onClick={() => sync(c.id)} className="key-btn !h-8 !text-[12px]">
-                  <Plug size={13} /> Connect (sandbox)
-                </button>
-              ) : (
-                <button disabled={c.status === 'syncing'} onClick={() => sync(c.id)} className="key-btn !h-8 !text-[12px]">
-                  <RefreshCw size={13} className={c.status === 'syncing' ? 'animate-spin' : undefined} /> Sync now
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="border-t border-[var(--color-hairline)] px-5 py-3 text-[11.5px] text-subtle">Connectors run against sandbox data in this demo. Production uses each vendor’s documented API; credentials stay server-side.</p>
-    </Plate>
-  );
-}
-
 /* --- Spreadsheet import -------------------------------------------------------------------- */
+
+/** In the order's own currency; a code we do not know is shown as written. */
+const priced = (v: number, c: string) => (c in INR_PER ? formatMoney(v, c as Currency) : `${c} ${v.toLocaleString('en-IN')}`);
 
 type Field = keyof Pick<ImportedOrder, 'po' | 'buyer' | 'product' | 'hs' | 'qty' | 'weightKg' | 'value' | 'currency' | 'destination' | 'readyDate'>;
 const FIELDS: { id: Field; label: string; hints: string[]; num?: boolean }[] = [
@@ -170,7 +113,7 @@ export function SpreadsheetImport() {
     <div id="import" className="scroll-mt-6">
       <Plate
         title="Import orders from a spreadsheet"
-        meta="Excel saved as CSV, or any CSV or tab-separated export. Match your columns once; each order can then become a service request."
+        meta="Match your columns once. Each order can then become a freight request."
         action={
           <button onClick={() => load('sample-sales-orders.csv', SAMPLE)} className="key-btn !h-8 !text-[12px]">
             <FileSpreadsheet size={13} /> Load the sample file
@@ -178,10 +121,18 @@ export function SpreadsheetImport() {
         }
       >
         {!file ? (
-          <button onClick={() => input.current?.click()} className="well flex w-full flex-col items-center gap-2 px-4 py-10 text-center">
-            <Upload size={22} className="text-[var(--lever)]" />
-            <span className="text-[13.5px] font-semibold text-ink">Choose a .csv or .tsv file</span>
-            <span className="text-[12px] text-muted">The file is read in this browser. Nothing is uploaded.</span>
+          <button onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const f = e.dataTransfer.files[0];
+              if (f) void f.text().then((t) => load(f.name, t));
+            }}
+            className="well flex w-full items-center gap-4 px-5 py-5 text-left transition-colors hover:bg-white">
+            <Upload size={22} className="text-ink" />
+            <span>
+              <span className="block text-[13.5px] font-semibold text-ink">Choose or drop a .csv or .tsv file</span>
+              <span className="mt-0.5 block text-[12.5px] text-muted">It is read in this browser and never uploaded.</span>
+            </span>
           </button>
         ) : (
           <div>
@@ -193,7 +144,7 @@ export function SpreadsheetImport() {
                 Choose another file
               </button>
             </div>
-            <h3 className="engraved mt-4 mb-2 !text-[10px]">1 · Match columns</h3>
+            <h3 className="mt-4 mb-2 text-[13.5px] font-semibold text-ink">Match columns</h3>
             <div className="grid grid-cols-5 gap-2.5 max-xl:grid-cols-3 max-md:grid-cols-2">
               {FIELDS.map((f) => (
                 <label key={f.id} className="block min-w-0">
@@ -211,13 +162,13 @@ export function SpreadsheetImport() {
                 </label>
               ))}
             </div>
-            <h3 className="engraved mt-5 mb-2 !text-[10px]">2 · Check</h3>
+            <h3 className="mt-5 mb-2 text-[13.5px] font-semibold text-ink">Check the rows</h3>
             <div className="well overflow-x-auto">
               <table className="w-full min-w-[760px] text-[12.5px]">
                 <thead>
                   <tr className="text-left">
                     {['', 'Order', 'Buyer', 'Product', 'HS', 'Weight', 'Value', 'Destination', 'Ready'].map((h) => (
-                      <th key={h} className="engraved border-b border-[var(--color-hairline)] px-3 py-2 !text-[9.5px] font-normal">
+                      <th key={h} className="border-b border-[var(--color-hairline)] px-3 py-2 text-[12px] font-medium text-muted">
                         {h}
                       </th>
                     ))}
@@ -235,7 +186,7 @@ export function SpreadsheetImport() {
                       <td className="num px-3 py-2">{row.hs}</td>
                       <td className="num px-3 py-2 text-right">{row.weightKg.toLocaleString('en-IN')}</td>
                       <td className="num px-3 py-2 text-right">
-                        {row.currency} {row.value.toLocaleString('en-IN')}
+                        {priced(row.value, row.currency)}
                       </td>
                       <td className="px-3 py-2">{row.destination}</td>
                       <td className="num px-3 py-2">{row.readyDate}</td>
@@ -257,7 +208,7 @@ export function SpreadsheetImport() {
                 }}
                 className="lever-btn"
               >
-                3 · Import {ok.length} order{ok.length === 1 ? '' : 's'} <ArrowRight size={15} />
+                Import {ok.length} order{ok.length === 1 ? '' : 's'} <ArrowRight size={15} />
               </button>
             </div>
           </div>
@@ -286,7 +237,7 @@ function ImportedOrders() {
   const setView = useShipment((s) => s.setView);
   return (
     <div className="mt-6 border-t border-[var(--color-hairline)] pt-5">
-      <h3 className="engraved mb-2 !text-[10px]">Imported orders</h3>
+      <h3 className="mb-2 text-[13.5px] font-semibold text-ink">Imported orders</h3>
       <ul className="divide-y divide-[var(--color-hairline)]">
         <AnimatePresence initial={false}>
           {orders.map((o) => (
@@ -297,7 +248,7 @@ function ImportedOrders() {
                 {o.product} → {o.destination}
               </span>
               <span className="num text-[12px] text-muted">
-                {(o.weightKg / 1000).toFixed(2)} t · {o.currency} {o.value.toLocaleString('en-IN')}
+                {(o.weightKg / 1000).toFixed(2)} t · {priced(o.value, o.currency)}
               </span>
               {o.requested ? (
                 <span className="flex items-center gap-1 text-[12px] font-semibold text-[var(--color-emerald)]">

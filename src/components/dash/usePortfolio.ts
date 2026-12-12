@@ -37,6 +37,8 @@ export interface PortfolioRow {
   /** Node names at each leg boundary, when known. */
   nodes: string[];
   legs: PortfolioLeg[];
+  /** Start and end hour of each leg, for the time board. */
+  spans: [number, number][];
   progress: number;
   status: ShipmentStatus;
   /** Export customs cleared (LEO granted) or delivered. */
@@ -102,6 +104,17 @@ function legSteps(legs: { from: string; to: string; km: number }[], startH: numb
   return out;
 }
 
+/** Leg times when only the ends are known: spread by distance, like the steps. */
+function spansOf(legs: { km: number }[], startH: number, endH: number): [number, number][] {
+  const total = legs.reduce((a, l) => a + l.km, 0);
+  let acc = 0;
+  return legs.map((l) => {
+    const a = startH + ((endH - startH) * acc) / total;
+    acc += l.km;
+    return [a, startH + ((endH - startH) * acc) / total];
+  });
+}
+
 function useLiveRow(id: ShipmentId): PortfolioRow {
   const def = FLEET[id];
   const schedule = useScheduleFor(id);
@@ -125,6 +138,7 @@ function useLiveRow(id: ShipmentId): PortfolioRow {
     direction: 'Export',
     nodes,
     legs,
+    spans: schedule.legs.map((l) => [l.startH, l.endH]),
     progress,
     status,
     cleared: ms.leo === 'done' || ms.delivered === 'done',
@@ -143,7 +157,7 @@ function useLiveRow(id: ShipmentId): PortfolioRow {
 }
 
 function progressRow(
-  base: Omit<PortfolioRow, 'legs' | 'progress' | 'status' | 'steps' | 'co2Kg' | 'nodes'>,
+  base: Omit<PortfolioRow, 'legs' | 'spans' | 'progress' | 'status' | 'steps' | 'co2Kg' | 'nodes'>,
   legDefs: { mode: Mode; km: number; from: string; to: string }[],
   startH: number,
   endH: number,
@@ -177,6 +191,7 @@ function progressRow(
     ...base,
     nodes: [legDefs[0].from, ...legDefs.map((l) => l.to)],
     legs,
+    spans: spansOf(legDefs, startH, endH),
     progress,
     status,
     steps: stepStatuses(legSteps(legDefs, startH, endH, bookedH, base.destination), nowH, !!issue && issue.tone !== 'emerald'),

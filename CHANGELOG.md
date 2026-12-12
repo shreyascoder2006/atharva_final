@@ -2,6 +2,23 @@
 
 Notable changes to One Shipment, newest first. Commit hashes refer to `main` on `vizsh/OneShipment`.
 
+## 2026-12-13
+
+### Interface rebuild
+- **Route panel:** a lit 3D scale model of the whole corridor (`components/stage/`) with a factory, two ports, a ship, a train and trucks, driven by the same schedule as everything else. Pick a station, follow the box or play the journey. `RouteStrip` is the fallback without WebGL.
+- **Command center:** delay risk for every shipment over the next 14 days as a 3D board, switchable to likely cost or a view from above, linked to the curves below it.
+- **Outside view:** sharper Earth textures and clouds, overhead and follow cameras, and conditions on the route.
+- **Shipments:** one time board for all shipments, problems first.
+- **Requests and tasks:** `BidRoom` scores answers by what matters on the job; `TaskBoard` is a five-stage board with a 48-hour deadline line.
+- **Documents:** papers are drawn as papers and compared field by field, with access by seat. A new **Compliance** tab lists each export rule, its status and what it blocks (`lib/clearance.ts`).
+- **Messages:** documents and milestones are attached to messages, with the shipment model beside the thread.
+- **Money:** every payment stays in its own currency; totals are in rupees (`lib/money.ts`). New cash, cost and delay charts.
+- **Connections:** a switchboard of which source supplies which fact, and a planner that prices greener legs.
+- **Landing:** the run uses the same scale model at night; the sections below it were rewritten.
+- **Fixed:** a quote with no transit time was scored as the fastest.
+- **Docs:** every guide brought up to date with the rebuild, with new screenshots.
+- 12 new tests (127 total).
+
 ## 2026-12-12
 
 ### Partner strategy and documentation

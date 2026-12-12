@@ -10,7 +10,7 @@ import { canSee } from '@/lib/routes';
 import { useFlagshipPanel, Feed } from '@/components/hud/WorkspacePanel';
 import { primaryAction, type ActionSpec } from '@/components/hud/panelModel';
 import { ESCROW, ROLES, SHIPMENT, type Role } from '@/data/shipment';
-import { formatDuration, formatStamp } from '@/lib/format';
+import { formatDuration, formatStamp, lowerFirst } from '@/lib/format';
 import { batonAt, escrowStatus, milestoneStatuses } from '@/lib/schedule';
 import { SERVICE_META, useCollab, usePersona, type Task } from '@/store/collab';
 import { useSchedule, useShipment } from '@/store/shipment';
@@ -105,7 +105,7 @@ function SeatDesk({ role }: { role: Role }) {
                 </span>
               ) : (
                 <span>
-                  Baton with the <strong className="font-semibold text-ink">{ROLES[baton.role].label}</strong>: {baton.task.toLowerCase()}.
+                  Baton with the <strong className="font-semibold text-ink">{ROLES[baton.role].label}</strong>: {lowerFirst(baton.task)}.
                 </span>
               )}
             </span>
@@ -117,22 +117,9 @@ function SeatDesk({ role }: { role: Role }) {
 
         <BookStrip role={role} />
 
-        <Plate className="mt-5" screws pad={false}>
-          <div className="scroll-quiet overflow-x-auto px-6 pt-5 pb-2 max-md:px-3" tabIndex={0} aria-label="Route panel, scroll sideways on small screens">
-            <div className="min-w-[880px]">
-              <RoutePanel role={role} />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--color-hairline)] px-6 py-3 text-[12px] text-muted">
-            <span className="engraved !text-[10px]">Key</span>
-            <span className="flex items-center gap-1.5"><LampDot state="green" /> Done</span>
-            <span className="flex items-center gap-1.5"><LampDot state="lever" /> Yours to move</span>
-            <span className="flex items-center gap-1.5"><LampDot state="white" /> Next, someone else</span>
-            <span className="flex items-center gap-1.5"><LampDot state="amber" /> At risk</span>
-            <span className="flex items-center gap-1.5"><LampDot state="red" /> Blocked</span>
-            <span className="flex items-center gap-1.5"><LampDot state="off" /> Not yet</span>
-          </div>
-        </Plate>
+        <div className="glass mt-5 overflow-hidden rounded-[8px]">
+          <RoutePanel role={role} />
+        </div>
 
         <div className="mt-5 grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_minmax(0,0.95fr)] gap-5 max-xl:grid-cols-2 max-lg:grid-cols-1">
           {/* The lever. */}

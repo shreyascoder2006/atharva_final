@@ -16,7 +16,7 @@ Everything about One Shipment beyond the [main README](../README.md), grouped by
 
 | Document | What it covers |
 | --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | System map, seat gating and workbenches, schedule engine, collaboration layer, WebGL, server, security rules |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System map, seat gating and workbenches, schedule engine, compliance, currency rules, collaboration layer, WebGL, server, security rules |
 | [autopilot.md](autopilot.md) | The Shipment Autopilot: parse, plan, compliance, matching, script |
 | [../DESIGN.md](../DESIGN.md) | The Signal-Box design system: colours, type, lamps, components |
 | [ROADMAP.md](ROADMAP.md) | Built, next and later |
@@ -46,4 +46,5 @@ Everything about One Shipment beyond the [main README](../README.md), grouped by
 | Change a seat's pages or actions | [PERSONAS.md](PERSONAS.md), `SEAT_VIEWS` tests, [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Change the data model or events | [ARCHITECTURE.md](ARCHITECTURE.md), [INTEGRATION-BLUEPRINT.md](strategy/INTEGRATION-BLUEPRINT.md) §3–4 |
 | Learn something about Softlink or MSSIDC | [SOURCES.md](strategy/SOURCES.md) first, then the file that relied on it |
-| Change the test count | The badge and two lines in the README |
+| Change the test count | The badge and two lines in the README, and the pitch playbook |
+| Change how a screen looks | [DESIGN.md](../DESIGN.md) if a rule changed, and its picture in `images/` (used by the README tour) |

@@ -9,12 +9,20 @@ import clsx from 'clsx';
 
 import { getScript } from '@/autopilot/controller';
 import { GUIDANCE_LABEL } from '@/autopilot/compliance/engine';
-import { useAutopilot } from '@/autopilot/store';
+import { useAutopilot, type OutboundRequest } from '@/autopilot/store';
 import { currentCompliance, gateSummaries, rankOceanQuotes } from '@/autopilot/summary';
 import { SIMULATED_LABEL } from '@/autopilot/transport';
 import { GATE_IDS } from '@/autopilot/types';
+import { PROVIDER_BY_ID, providerCurrency } from '@/data/providers';
+import { showUsd } from '@/lib/money';
 import { ghostBtn, primaryBtn } from './fields';
 import { RAG_STYLE } from './rag';
+
+/** A reply's price, in the currency that provider bills. */
+function priceOf(o: OutboundRequest): string {
+  const p = PROVIDER_BY_ID[o.providerId];
+  return o.reply?.priceUsd == null ? '' : showUsd(o.reply.priceUsd, p ? providerCurrency(p) : 'INR');
+}
 
 export function MissionSummary() {
   const open = useAutopilot((s) => s.summaryOpen);
@@ -82,7 +90,7 @@ function SummaryCard() {
                         <li key={o.id} className="flex justify-between gap-3">
                           <span className="truncate">{o.providerName}</span>
                           <span className={clsx('shrink-0', o.status === 'declined' && 'text-crimson', o.status === 'sent' && 'text-subtle')} title={SIMULATED_LABEL}>
-                            {o.status === 'sent' ? 'Awaiting reply' : o.status === 'quoted' ? `Quoted $${o.reply?.priceUsd?.toLocaleString('en-US')}` : o.status === 'accepted' ? 'Accepted' : 'Declined'}
+                            {o.status === 'sent' ? 'Awaiting reply' : o.status === 'quoted' ? `Quoted ${priceOf(o)}` : o.status === 'accepted' ? 'Accepted' : 'Declined'}
                           </span>
                         </li>
                       ))}
@@ -101,7 +109,7 @@ function SummaryCard() {
                   <li key={q.request.id} className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-[12.5px] shadow-[inset_0_0_0_1px_var(--hud-ring)]">
                     {i === 0 ? <Trophy size={13} className="text-gold" /> : <span className="num w-[13px] text-center text-[11px] text-subtle">{i + 1}</span>}
                     <span className="min-w-0 flex-1 truncate text-ink">{q.request.providerName}</span>
-                    <span className="num text-muted">${q.request.reply?.priceUsd?.toLocaleString('en-US')}</span>
+                    <span className="num text-muted">{priceOf(q.request)}</span>
                     {q.request.reply?.transitDays != null && <span className="num text-subtle">{q.request.reply.transitDays} d</span>}
                     <span className="num w-10 text-right font-semibold text-ink">{q.score}</span>
                   </li>

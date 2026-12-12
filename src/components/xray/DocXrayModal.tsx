@@ -1,14 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, BadgeCheck, FileSearch, Lock, ScanLine, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, Lock, ScanLine, TriangleAlert, X } from 'lucide-react';
 
 import { FLEET } from '@/data/fleet';
-import { FLAGSHIP, ROLES, XRAY_FIELDS, XRAY_FIX, type Access, type ShipmentId, type XrayFieldKey } from '@/data/shipment';
+import { FLAGSHIP, XRAY_FIELDS, XRAY_FIX, type Access, type ShipmentId, type XrayFieldKey } from '@/data/shipment';
 import { XRAY_SETS, type XrayDocSpec } from '@/data/xray';
 import { formatStamp } from '@/lib/format';
-import { PALETTE } from '@/lib/palette';
 import { useShipment } from '@/store/shipment';
-import { Button, Chip } from '@/components/hud/ui';
+import { Barcode, Redacted, ShaStamp } from '@/components/documents/Sheet';
+import { LampDot } from '@/components/panel/RoutePanel';
 
 type DocKey = XrayDocSpec['id'];
 
@@ -31,7 +31,7 @@ export function DocXrayModal() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <div className="absolute inset-0 bg-[#eef3f9]/60 backdrop-blur-md" onClick={() => setXray(false)} />
+          <div className="absolute inset-0 bg-black/55" onClick={() => setXray(false)} />
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -178,35 +178,28 @@ export function XrayStudio({ shipment, onClose, onContinue }: { shipment: Shipme
 
   return (
     <>
-      <header className="hairline flex items-center gap-3 border-b px-6 py-4 max-md:px-4">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-cobalt to-[#7c9bff] text-white shadow-[0_6px_16px_-6px_rgb(37_99_235/0.8)]">
-          <FileSearch size={17} />
-        </span>
-        <div className="min-w-0 flex-1 leading-tight">
-          <div className="text-[16px] font-semibold text-ink">{page ? 'AI Visual Diff Studio' : 'AI Document X-Ray'}</div>
-          <div className="text-[11.5px] text-muted">
-            <span className="num font-semibold text-ink">{shipment}</span> · {set.docs.map((d) => d.title).join(', ')} · viewing as{' '}
-            <span className="font-semibold text-ink">{ROLES[role].label}</span>
-          </div>
+      <header className="flex flex-wrap items-center gap-4 px-6 py-4 max-md:px-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[17px] font-semibold text-ink">{mismatches ? 'One figure does not match' : 'All three papers agree'}</h2>
+          <p className="mt-0.5 text-[13px] text-muted">{set.docs.map((d) => d.title).join(', ')}. Hover a field to trace it across.</p>
         </div>
-        <Button tone="secondary" size="sm" onClick={runScan} disabled={scan === 'running' || scanning} className="max-sm:hidden">
-          <ScanLine size={13} className={scan === 'running' ? 'animate-pulse text-cobalt' : 'text-cobalt'} />
-          {scan === 'running' ? 'Scanning…' : scan === 'done' ? 'Re-run AI scan' : 'Run AI Verification Scan'}
-        </Button>
-        <Chip tone={mismatches ? 'crimson' : 'emerald'} className="!text-[11px]">
-          {scan === 'done' ? `${fieldCount} fields · ` : ''}
-          {mismatches ? `${mismatches} discrepancy` : 'All key fields verified'}
-        </Chip>
+        <span className="flex items-center gap-2 text-[13px] text-ink">
+          <LampDot state={mismatches ? 'red' : 'green'} blink={!!mismatches} />
+          <span className="num">{fieldCount - (mismatches ? 1 : 0)}</span> of <span className="num">{fieldCount}</span> fields agree
+        </span>
+        <button onClick={runScan} disabled={scan === 'running' || scanning} className="key-btn !h-9 disabled:opacity-60 max-sm:hidden">
+          <ScanLine size={14} /> {scan === 'running' ? 'Scanning…' : 'Scan again'}
+        </button>
         {onClose && (
-          <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-slate-900/5 hover:text-ink" aria-label="Close">
-            <X size={16} />
+          <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-[5px] text-muted hover:bg-black/5 hover:text-ink" aria-label="Close">
+            <X size={17} />
           </button>
         )}
       </header>
 
       <div
         ref={stage}
-        className={`scroll-quiet relative bg-gradient-to-b from-[#f6f8fc] to-[#eef3fa] px-6 py-6 max-md:px-4 ${page ? '' : 'min-h-0 flex-1 overflow-y-auto'}`}
+        className={`light-table scroll-quiet relative px-7 py-8 max-md:px-4 ${page ? '' : 'min-h-0 flex-1 overflow-y-auto'}`}
       >
         <svg className="pointer-events-none absolute top-0 left-0 z-10" width={size.w} height={size.h} aria-hidden>
           <defs>
@@ -215,25 +208,25 @@ export function XrayStudio({ shipment, onClose, onContinue }: { shipment: Shipme
             </filter>
           </defs>
           {links.map((l) => {
-            const color = l.ok ? PALETTE.emerald : PALETTE.crimson;
+            const color = l.ok ? '#6f8a7d' : '#ff6a5c';
             const dim = hover !== null && l.field !== hover;
             return (
-              <g key={l.key} style={{ opacity: dim ? 0.12 : 1, transition: 'opacity 180ms ease' }}>
+              <g key={l.key} style={{ opacity: dim ? 0.15 : 1, transition: 'opacity 180ms ease' }}>
                 <motion.path
                   d={l.d}
                   stroke={color}
                   strokeWidth={l.ok ? 4 : 7}
                   fill="none"
-                  opacity={0.18}
+                  opacity={0}
                   filter="url(#glow)"
                   initial={false}
-                  animate={{ opacity: l.ok ? 0.14 : [0.15, 0.45, 0.15] }}
+                  animate={{ opacity: l.ok ? 0 : [0.15, 0.5, 0.15] }}
                   transition={l.ok ? { duration: 0.4 } : { duration: 1.4, repeat: Infinity }}
                 />
                 <motion.path
                   d={l.d}
                   stroke={color}
-                  strokeWidth={(l.ok ? 1.6 : 2.2) + (hover === l.field ? 1 : 0)}
+                  strokeWidth={(l.ok ? 1.4 : 2.4) + (hover === l.field ? 1.2 : 0)}
                   fill="none"
                   strokeLinecap="round"
                   strokeDasharray={l.ok ? '0' : '6 5'}
@@ -250,7 +243,7 @@ export function XrayStudio({ shipment, onClose, onContinue }: { shipment: Shipme
           {(scanning || scan === 'running') && (
             <motion.div
               key={scanning ? 'resolve' : 'scan'}
-              className="pointer-events-none absolute inset-y-0 z-20 w-40 bg-gradient-to-r from-transparent via-cobalt/15 to-transparent after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-cobalt/60 after:shadow-[0_0_18px_4px_rgba(37,99,235,0.35)]"
+              className="pointer-events-none absolute inset-y-0 z-20 w-40 bg-gradient-to-r from-transparent to-white/20 after:absolute after:inset-y-0 after:right-0 after:w-[2px] after:bg-white after:shadow-[0_0_22px_5px_rgb(255_255_255/0.5)]"
               initial={{ left: '-10%' }}
               animate={{ left: '100%' }}
               exit={{ opacity: 0 }}
@@ -270,8 +263,7 @@ export function XrayStudio({ shipment, onClose, onContinue }: { shipment: Shipme
                 issuer={d.issuer}
                 access={a}
                 restriction={restrictionOf(d.id)}
-                accent={d.accent}
-                stamp={seeded && d.id === 'ebl' && docsVerified && eblHash ? <ShaStamp hash={eblHash} /> : null}
+                                stamp={seeded && d.id === 'ebl' && docsVerified && eblHash ? <ShaStamp hash={eblHash} /> : null}
               >
                 <KeyFields doc={d} labels={set.fieldLabels} register={register} valueOf={valueOf} seeded={seeded} docsVerified={docsVerified} hover={hover} onHover={setHover} />
                 {d.extras.map((x) => (
@@ -283,137 +275,86 @@ export function XrayStudio({ shipment, onClose, onContinue }: { shipment: Shipme
         </div>
       </div>
 
-      <footer className="hairline flex flex-wrap items-center gap-4 border-t bg-paper/70 px-6 py-4">
+      <footer className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
         <AnimatePresence mode="wait" initial={false}>
-          {!seeded ? (
-            <motion.div key="clean" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex min-w-0 flex-1 items-center gap-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald/10 text-emerald">
-                <BadgeCheck size={16} />
-              </span>
-              <div className="text-[12px] leading-snug">
-                <div className="font-semibold text-ink">All {XRAY_FIELDS.length} key fields reconcile across the three documents.</div>
-                <div className="text-[11px] text-muted">Checked against the {FLEET[shipment].documents.length} documents in the vault. Nothing for the CHA to amend.</div>
-              </div>
-            </motion.div>
-          ) : !docsVerified ? (
-            <motion.div key="issue" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex min-w-0 flex-1 items-start gap-3">
-              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cobalt/10 text-cobalt">
-                <Sparkles size={15} />
-              </span>
-              <div className="min-w-0 text-[12px] leading-snug">
-                <div className="font-semibold text-ink">
-                  Gross weight mismatch:{' '}
-                  <span className="num text-crimson">
-                    {XRAY_FIX.from} (CI) vs {XRAY_FIX.to} (PL, e-BL)
-                  </span>{' '}
-                  <span className="font-medium text-muted">· {Math.round(XRAY_FIX.confidence * 100)}% confidence</span>
-                </div>
-                <div className="mt-0.5 line-clamp-2 text-muted">{XRAY_FIX.rationale}</div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div key="ok" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex min-w-0 flex-1 items-center gap-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald/10 text-emerald">
-                <BadgeCheck size={16} />
-              </span>
-              <div className="text-[12px] leading-snug">
-                <div className="font-semibold text-ink">Documents re-synced. Customs clearance is unlocked.</div>
-                <div className="num text-[11px] text-muted">
-                  e-BL sha256 {eblHash?.slice(0, 24)}… · sealed {formatStamp(useShipment.getState().nowH)} IST
-                </div>
-              </div>
-            </motion.div>
-          )}
+          <motion.div key={`${seeded}-${docsVerified}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="flex min-w-0 flex-1 items-start gap-3">
+            {docsVerified ? <Check size={18} className="mt-0.5 shrink-0 text-[var(--color-emerald)]" /> : <TriangleAlert size={18} className="mt-0.5 shrink-0 text-[var(--color-crimson)]" />}
+            <div className="max-w-[78ch] min-w-0 text-[13px] leading-snug">
+              {!seeded ? (
+                <>
+                  <p className="font-semibold text-ink">Nothing for the broker to amend.</p>
+                  <p className="mt-0.5 text-muted">Consignee, HS code, weight and equipment match on all three papers.</p>
+                </>
+              ) : docsVerified ? (
+                <>
+                  <p className="font-semibold text-ink">The invoice is amended and customs can proceed.</p>
+                  <p className="num mt-0.5 text-[12px] text-muted">
+                    e-BL fingerprint {eblHash?.slice(0, 20)}…, {formatStamp(useShipment.getState().nowH)}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold text-ink">
+                    Change the invoice from <span className="num text-[var(--color-crimson)]">{XRAY_FIX.from}</span> to <span className="num">{XRAY_FIX.to}</span>
+                  </p>
+                  <p className="mt-0.5 text-muted">{XRAY_FIX.rationale}</p>
+                </>
+              )}
+            </div>
+          </motion.div>
         </AnimatePresence>
-
         {!seeded ? null : !docsVerified ? (
           canAmend ? (
-            <Button tone="primary" onClick={resolve} disabled={scanning} className="!h-10 !px-4">
-              {scanning ? <ScanLine size={15} className="animate-pulse" /> : <Sparkles size={15} />}
-              {scanning ? 'Reconciling…' : 'Resolve with AI & Re-Sync'}
-            </Button>
+            <button onClick={resolve} disabled={scanning} className="lever-btn disabled:opacity-60">
+              <ScanLine size={15} className={scanning ? 'animate-pulse' : ''} /> {scanning ? 'Amending…' : 'Amend the invoice'}
+            </button>
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="max-w-[220px] text-[11px] leading-snug text-muted">Only the Exporter or Customs Broker can amend the invoice.</span>
-              <Button tone="secondary" onClick={() => setRole('broker')}>
-                Switch to Customs Broker <ArrowRight size={13} />
-              </Button>
+            <div className="flex items-center gap-3">
+              <span className="max-w-[24ch] text-[12.5px] leading-snug text-muted">Only the exporter or customs broker can amend the invoice.</span>
+              <button onClick={() => setRole('broker')} className="key-btn">
+                View as broker <ArrowRight size={14} />
+              </button>
             </div>
           )
         ) : (
-          <Button
-            tone="success"
-            className="!h-10 !px-4"
+          <button
+            className="lever-btn"
             onClick={() => {
               setRole('broker');
               onClose?.();
               onContinue?.();
             }}
           >
-            Continue to Customs Clearance <ArrowRight size={14} />
-          </Button>
+            Continue to customs <ArrowRight size={15} />
+          </button>
         )}
       </footer>
     </>
   );
 }
 
-function PaperCard({
-  title,
-  refNo,
-  issuer,
-  access,
-  restriction,
-  accent,
-  stamp,
-  children,
-}: {
-  title: string;
-  refNo: string;
-  issuer: string;
-  access: Access;
-  restriction?: string;
-  accent: string;
-  stamp?: ReactNode;
-  children: ReactNode;
-}) {
-  if (access === 'none') {
+function PaperCard({ title, refNo, issuer, access, restriction, stamp, children }: { title: string; refNo: string; issuer: string; access: Access; restriction?: string; stamp?: ReactNode; children: ReactNode }) {
+  if (access === 'none')
     return (
-      <div className="paper relative grid min-h-[420px] place-items-center rounded-2xl p-6 text-center">
+      <div className="grid min-h-[420px] place-items-center rounded-[4px] border border-dashed border-white/25 p-6 text-center text-white">
         <div>
-          <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-slate-900/5 text-muted">
-            <Lock size={17} />
-          </span>
-          <div className="mt-3 text-[13px] font-semibold text-ink">{title}</div>
-          <div className="mt-1 max-w-[240px] text-[11.5px] leading-snug text-muted">{restriction ?? 'Not shared with your role.'}</div>
-          <div className="mt-3">
-            <Chip tone="slate">
-              <Lock size={9} /> RBAC: no access
-            </Chip>
-          </div>
+          <Lock size={20} className="mx-auto text-white/70" />
+          <div className="mt-3 text-[14px] font-semibold">{title}</div>
+          <div className="mt-1 max-w-[240px] text-[12.5px] leading-snug text-white/70">{restriction ?? 'Not shared with your seat.'}</div>
         </div>
       </div>
     );
-  }
   return (
-    <div className="paper relative rounded-2xl">
-      <div className="h-1 rounded-t-2xl" style={{ background: accent }} />
-      <div className="px-5 pt-4 pb-5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="text-[10px] font-semibold tracking-[0.16em] uppercase" style={{ color: accent }}>
-              {title}
-            </div>
-            <div className="num mt-0.5 text-[12.5px] font-semibold text-ink">{refNo}</div>
-            <div className="mt-0.5 text-[10.5px] text-muted">{issuer}</div>
-          </div>
-          {access === 'redacted' && (
-            <Chip tone="amber">
-              <Lock size={9} /> pricing redacted
-            </Chip>
-          )}
+    <div className="sheet relative text-[#23282a]">
+      <div className="px-5 pt-5 pb-6">
+        <div className="text-[12px] leading-snug text-[#5b6264]">{issuer}</div>
+        <div className="mt-1 flex items-end justify-between gap-3">
+          <div className="plate-title text-[21px] leading-[1.05] text-[#171b1c]">{title}</div>
+          <Barcode value={refNo} width={64} height={20} />
         </div>
-        <div className="mt-4 space-y-1">{children}</div>
+        <div className="num mt-1.5 text-[12px]">{refNo}</div>
+        {access === 'redacted' && <div className="mt-1 text-[12px] text-[#7a5200]">Prices are hidden for your seat.</div>}
+        <div className="mt-3 border-t-2 border-[#23282a] pt-2">{children}</div>
       </div>
       {stamp}
     </div>
@@ -453,23 +394,23 @@ function KeyFields({
             onMouseLeave={() => onHover(null)}
             style={{
               opacity: hover !== null && hover !== key ? 0.5 : 1,
-              outline: hover === key ? '2px solid rgba(37,99,235,0.45)' : '2px solid transparent',
+              outline: hover === key ? '2px solid #23282a' : '2px solid transparent',
               outlineOffset: 2,
               transition: 'opacity 160ms ease, outline-color 160ms ease',
             }}
-            className="relative cursor-default rounded-lg px-2.5 py-1.5"
+            className="relative cursor-default rounded-[2px] px-2.5 py-2"
             animate={{
-              backgroundColor: bad ? 'rgba(220,38,38,0.07)' : fixed ? 'rgba(5,150,105,0.08)' : 'rgba(15,23,42,0.025)',
+              backgroundColor: bad ? 'rgba(220,38,38,0.07)' : fixed ? 'rgba(5,150,105,0.08)' : 'rgba(35,40,42,0.035)',
               boxShadow: bad
                 ? ['inset 0 0 0 1px rgba(220,38,38,0.3), 0 0 0 0px rgba(220,38,38,0)', 'inset 0 0 0 1px rgba(220,38,38,0.55), 0 0 0 4px rgba(220,38,38,0.10)', 'inset 0 0 0 1px rgba(220,38,38,0.3), 0 0 0 0px rgba(220,38,38,0)']
                 : fixed
                   ? 'inset 0 0 0 1px rgba(5,150,105,0.35)'
-                  : 'inset 0 0 0 1px rgba(15,23,42,0.05)',
+                  : 'inset 0 0 0 1px rgba(35,40,42,0.14)',
             }}
             transition={bad ? { boxShadow: { duration: 1.6, repeat: Infinity }, backgroundColor: { duration: 0.4 } } : { duration: 0.4 }}
           >
-            <div className="text-[9.5px] font-semibold tracking-[0.1em] text-subtle uppercase">{labels[key]}</div>
-            <div className={`truncate text-[12.5px] font-semibold ${key === 'consignee' ? '' : 'num'}`} style={{ color: bad ? PALETTE.crimson : PALETTE.ink }}>
+            <div className="text-[11px] text-[#5b6264]">{labels[key]}</div>
+            <div className={`truncate mt-0.5 text-[13px] font-semibold ${key === 'consignee' ? '' : 'num'}`} style={{ color: bad ? '#b3261c' : '#171b1c' }}>
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={value}
@@ -481,7 +422,7 @@ function KeyFields({
                   {value}
                 </motion.span>
               </AnimatePresence>
-              {fixed && <span className="num ml-2 text-[10.5px] font-medium text-subtle line-through">{XRAY_FIX.from}</span>}
+              {fixed && <span className="num ml-2 text-[11.5px] font-medium text-[#5b6264] line-through">{XRAY_FIX.from}</span>}
             </div>
           </motion.div>
         );
@@ -492,32 +433,9 @@ function KeyFields({
 
 function Extra({ label, value, redacted }: { label: string; value: string; redacted?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-slate-900/[0.07] px-1 py-1 text-[11px]">
-      <span className="text-muted">{label}</span>
-      {redacted ? (
-        <span className="h-3 w-24 rounded-sm bg-slate-900/80" aria-label="redacted" />
-      ) : (
-        <span className="num truncate font-medium text-ink">{value}</span>
-      )}
+    <div className="flex items-baseline justify-between gap-3 border-b border-[#23282a]/20 px-1 py-1.5 text-[12px]">
+      <span className="text-[#5b6264]">{label}</span>
+      {redacted ? <Redacted /> : <span className="num truncate font-medium">{value}</span>}
     </div>
-  );
-}
-
-function ShaStamp({ hash }: { hash: string }) {
-  return (
-    <motion.div
-      initial={{ scale: 2.2, opacity: 0, rotate: -24 }}
-      animate={{ scale: 1, opacity: 1, rotate: -9 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.15 }}
-      className="absolute top-3 right-4 rounded-xl border-2 border-emerald px-2.5 py-1.5 text-emerald shadow-[0_4px_14px_-6px_rgb(5_150_105/0.6)]"
-      style={{ background: 'rgb(236 253 245 / 0.9)' }}
-    >
-      <div className="flex items-center gap-1 text-[11px] font-bold tracking-wider uppercase">
-        <BadgeCheck size={13} /> SHA-256 Verified
-      </div>
-      <div className="num mt-0.5 text-[9px] font-medium">
-        {hash.slice(0, 16)}…{hash.slice(-6)}
-      </div>
-    </motion.div>
   );
 }

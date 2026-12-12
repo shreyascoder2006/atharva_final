@@ -45,7 +45,7 @@ export function Plate({
       {(title || action) && (
         <header className={clsx('flex items-start justify-between gap-3 border-b border-[var(--color-hairline)]', pad ? 'px-5 pt-4 pb-3' : 'px-5 pt-4 pb-3')}>
           <div className="min-w-0">
-            {title && <h2 className="engraved !text-[11.5px] !text-[var(--color-ink-2)]">{title}</h2>}
+            {title && <h2 className="text-[15.5px] leading-tight font-semibold text-ink">{title}</h2>}
             {meta && <p className="mt-1 text-[12.5px] text-muted">{meta}</p>}
           </div>
           {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}

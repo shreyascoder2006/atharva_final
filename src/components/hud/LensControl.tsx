@@ -6,7 +6,8 @@ import clsx from 'clsx';
 import { AMBIENT_ROUTES } from '@/data/fleet';
 import { CO2_FACTOR, PORTS, ROLES, T, ULIP, type Role } from '@/data/shipment';
 import { portReading } from '@/lib/congestion';
-import { formatAgo, formatDuration, formatKg, formatUsd } from '@/lib/format';
+import { showUsd } from '@/lib/money';
+import { formatAgo, formatDuration, formatKg } from '@/lib/format';
 import { AMBIENT_FULL, MODE_HEX, PALETTE, TONE_HEX, type AmbientMode } from '@/lib/palette';
 import { getRoute } from '@/lib/route';
 import { batonAt, carbonIntensity } from '@/lib/schedule';
@@ -200,7 +201,7 @@ function RiskLegend() {
       </table>
       <dl className="grid grid-cols-2 gap-1.5">
         <Metric label="Vessel cutoff" value={schedule.rolled ? 'Missed' : formatDuration(Math.max(0, cutoff))} tone={schedule.rolled ? 'crimson' : cutoff < 6 ? 'amber' : undefined} />
-        <Metric label="Exposure contained" value={formatUsd(exposure)} tone={exposure > 0 ? 'emerald' : undefined} />
+        <Metric label="Exposure contained" value={showUsd(exposure)} tone={exposure > 0 ? 'emerald' : undefined} />
       </dl>
       <p className="text-[12px] leading-snug text-muted">Column height is container dwell; colour is congestion. Amber bands mark chokepoints and the ghat.</p>
     </div>

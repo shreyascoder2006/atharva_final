@@ -1,194 +1,139 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  ArrowUp,
-  BellRing,
-  CircleCheck,
-  Clock,
-  Coins,
-  FileText,
-  Fingerprint,
-  Hash,
-  Radio,
-  Smartphone,
-  Sparkles,
-  TriangleAlert,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowUp, Bot, ChevronRight, FileText, Landmark, Layers, MapPin, Paperclip, Radio, Satellite, Search, Smartphone, TriangleAlert, Truck, X } from 'lucide-react';
 
-import { DashPage, Pill, RoleBadge } from '@/components/dash/kit';
+import { SatelliteMap } from '@/components/comms/SatelliteMap';
 import { docState } from '@/components/dash/docState';
-import { ModeTrack } from '@/components/dash/ModeTrack';
+import { DashPage } from '@/components/dash/kit';
 import { usePortfolio } from '@/components/dash/usePortfolio';
-import { RoleAvatar } from '@/components/hud/ui';
-import { CHANNEL_BY_ID, CHANNELS, type ChannelId, type ChatMessage, type ChipKind, type MsgChip } from '@/data/comms';
+import { Barcode } from '@/components/documents/Sheet';
+import { LampDot, type LampState } from '@/components/panel/RoutePanel';
+import type { StageView } from '@/components/stage/RouteStage';
+import { STATION_BY_ID, type StationId } from '@/components/stage/layout';
+import { MiniStage } from '@/components/stage/MiniStage';
+import { CHANNEL_BY_ID, CHANNELS, type ChannelId, type ChatMessage, type MsgChip } from '@/data/comms';
 import { FLEET } from '@/data/fleet';
-import { FLAGSHIP, ROLE_ORDER, ROLES, type Role, type ShipmentId, type UlipId } from '@/data/shipment';
-import { formatDay, formatStamp, formatTime } from '@/lib/format';
-import { TONE_HEX, type Tone } from '@/lib/palette';
-import { milestoneStatuses } from '@/lib/schedule';
+import { FLAGSHIP, ROLES, type DocMeta, type Role, type ShipmentId, type UlipId } from '@/data/shipment';
+import { formatDay, formatDuration, formatStamp, formatTime } from '@/lib/format';
+import type { Tone } from '@/lib/palette';
 import type { ViewId } from '@/lib/routes';
+import { cargoAt, milestoneStatuses } from '@/lib/schedule';
 import { partyOf, ULIP_BY_ID, unreadCount, useScheduleFor, useShipment } from '@/store/shipment';
 
+type Show = 'all' | 'docs' | 'alerts' | 'road';
+
+const LAMP: Record<Tone, LampState> = { emerald: 'green', crimson: 'red', amber: 'amber', cobalt: 'white', sky: 'white', violet: 'green', slate: 'off' } as Record<Tone, LampState>;
+
 export default function CommsPage() {
+  // Picking a milestone in the thread turns the route model to the place it happened.
+  const channel = useShipment((s) => s.channel);
+  const [shown, setShown] = useState<{ channel: ChannelId; view: StageView }>({ channel, view: 'box' });
+  // Another conversation starts back at the box.
+  const view = shown.channel === channel ? shown.view : 'box';
+  const setView = (v: StageView) => setShown({ channel, view: v });
   return (
-    <DashPage view="comms" fill subtitle="One room per shipment instead of scattered emails and WhatsApp groups. Every message carries its milestone, document or payment as structured data.">
-      <div className="grid min-h-0 flex-1 grid-cols-[250px_minmax(0,1fr)_300px] gap-4 max-xl:grid-cols-[230px_minmax(0,1fr)] max-lg:grid-cols-1">
+    <DashPage view="comms" fill subtitle="One conversation per shipment, with the papers, the place and the people beside it.">
+      <div className="glass grid min-h-0 flex-1 grid-cols-[272px_minmax(0,1fr)_352px] overflow-hidden rounded-[8px] max-xl:grid-cols-[240px_minmax(0,1fr)] max-lg:grid-cols-1">
         <Channels />
-        <Thread />
-        <MiniBrief />
+        <Thread onPlace={setView} />
+        <Scene view={view} onView={setView} />
       </div>
     </DashPage>
   );
 }
 
-const panel = 'glass min-h-0 rounded-[8px]';
+/* --- Conversations -------------------------------------------------------------------------- */
 
-/* --- Channels --------------------------------------------------------------------------- */
+function laneOf(id: ChannelId) {
+  const s = CHANNEL_BY_ID[id].shipment;
+  return s ? `${FLEET[s].origin} to ${FLEET[s].destination}` : 'Customs desk';
+}
 
 function Channels() {
   const channel = useShipment((s) => s.channel);
   const setChannel = useShipment((s) => s.setChannel);
   const messages = useShipment((s) => s.messages);
   const readUpTo = useShipment((s) => s.readUpTo);
-  const groups: { label: string; ids: ChannelId[] }[] = [
-    { label: 'Shipments', ids: ['shp-0482', 'shp-0519', 'shp-0494'] },
-    { label: 'Alerts', ids: ['customs'] },
-  ];
+  const rows = usePortfolio();
   return (
-    <nav className={`${panel} scroll-quiet flex flex-col overflow-y-auto p-3 max-lg:hidden`} aria-label="Channels">
-      {groups.map((g) => (
-        <div key={g.label} className="mb-3">
-          <div className="eyebrow px-2 pb-1.5">{g.label}</div>
-          <ul className="space-y-0.5">
-            {g.ids.map((id) => {
-              const c = CHANNEL_BY_ID[id];
-              const last = [...messages].reverse().find((m) => m.channel === id);
-              const n = unreadCount({ messages, readUpTo }, id);
-              const active = channel === id;
-              return (
-                <li key={id}>
-                  <button
-                    onClick={() => setChannel(id)}
-                    aria-current={active ? 'true' : undefined}
-                    className="relative w-full rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-slate-900/[0.035]"
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="channel-pill"
-                        className="absolute inset-0 rounded-xl bg-cobalt/[0.07] shadow-[inset_0_0_0_1px_rgb(37_99_235/0.18)]"
-                        transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                      />
-                    )}
-                    <span className="relative flex items-center gap-1.5">
-                      {id === 'customs' ? <BellRing size={13} className="shrink-0 text-crimson" /> : <Hash size={13} className="shrink-0 text-subtle" />}
-                      <span className={`num truncate text-[11.5px] ${n ? 'font-bold text-ink' : active ? 'font-semibold text-ink' : 'font-medium text-muted'}`}>{c.name.slice(1)}</span>
-                      {n > 0 && <span className="num ml-auto grid h-[17px] min-w-[17px] place-items-center rounded-full bg-crimson px-1 text-[9.5px] font-bold text-white">{n}</span>}
+    <nav className="scroll-quiet min-h-0 overflow-y-auto border-r border-[var(--color-hairline)] max-lg:hidden" aria-label="Conversations">
+      <ul>
+        {CHANNELS.map((c) => {
+          const last = [...messages].reverse().find((m) => m.channel === c.id);
+          const n = unreadCount({ messages, readUpTo }, c.id);
+          const on = channel === c.id;
+          const row = rows.find((r) => r.id === c.shipment);
+          return (
+            <li key={c.id} className="border-b border-[var(--color-hairline)]">
+              <button onClick={() => setChannel(c.id)} aria-current={on ? 'true' : undefined} className={clsx('block w-full px-4 py-3.5 text-left transition-colors', on ? 'bg-white' : 'hover:bg-white/60')}>
+                <span className="flex items-center gap-2">
+                  {row ? <LampDot state={LAMP[row.status.tone]} blink={row.status.alert} /> : <Landmark size={13} className="text-muted" />}
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{laneOf(c.id)}</span>
+                  {last && <span className="num text-[11.5px] text-subtle">{formatTime(last.h)}</span>}
+                </span>
+                <span className="mt-0.5 block truncate text-[12px] text-subtle">{row ? <span className="num">{row.id}</span> : 'Orders and clearances from ICEGATE'}</span>
+                {last && (
+                  <span className="mt-1.5 flex items-start gap-2">
+                    <span className={clsx('line-clamp-2 min-w-0 flex-1 text-[12.5px] leading-snug', n ? 'text-ink' : 'text-muted')}>
+                      {authorName(last)}: {last.text}
                     </span>
-                    {last && (
-                      <span className="relative mt-0.5 block truncate pl-[19px] text-[10.5px] text-subtle">
-                        {authorName(last)}: {last.text}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-      <div className="mt-auto rounded-xl bg-slate-900/[0.025] p-2.5 text-[10.5px] leading-snug text-muted">
-        <span className="font-semibold text-ink">Every party, one room.</span> The exporter, forwarder, CHA and driver read the same thread, and the driver needs no app install.
-      </div>
+                    {n > 0 && <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-[var(--lever)] px-1.5 text-[11px] font-semibold text-white">{n}</span>}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }
 
-/* --- Authors ------------------------------------------------------------------------------ */
+/* --- Authors -------------------------------------------------------------------------------- */
 
-function authorName(m: ChatMessage): string {
-  if (m.author === 'ai') return 'AI Co-Pilot';
-  if (m.author === 'system') return 'One Platform';
-  if (m.author in ROLES) return ROLES[m.author as Role].short;
+function authorName(m: Pick<ChatMessage, 'author' | 'shipment'>): string {
+  if (m.author === 'ai') return 'Co-Pilot';
+  if (m.author === 'system') return 'One Shipment';
+  if (m.author in ROLES) return partyOf(useShipment.getState().assignments, m.shipment ?? FLAGSHIP, m.author as Role).person.split(' ')[0];
   return ULIP_BY_ID[m.author as UlipId]?.name ?? 'System';
 }
 
-function Avatar({ m }: { m: ChatMessage }) {
-  if (m.author in ROLES) return <RoleAvatar role={m.author as Role} shipment={m.shipment ?? FLAGSHIP} size={34} />;
-  const Icon: LucideIcon = m.author === 'ai' ? Sparkles : m.author === 'system' ? Hash : Radio;
+function Avatar({ role, shipment, size = 32 }: { role: Role; shipment: ShipmentId; size?: number }) {
+  const p = useShipment((s) => partyOf(s.assignments, shipment, role));
   return (
-    <span
-      className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-white"
-      style={{
-        background:
-          m.author === 'ai'
-            ? 'linear-gradient(135deg, #2563EB, #7C9BFF)'
-            : m.author === 'system'
-              ? 'linear-gradient(135deg, #334155, #64748B)'
-              : 'linear-gradient(135deg, #0284C7, #38BDF8)',
-      }}
-    >
-      <Icon size={15} />
+    <span className="grid shrink-0 place-items-center rounded-full bg-[var(--graphite)] font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden>
+      {p.initials}
     </span>
   );
 }
 
-const CHIP_ICON: Record<ChipKind, LucideIcon> = {
-  milestone: CircleCheck,
-  doc: FileText,
-  escrow: Coins,
-  eta: Clock,
-  alert: TriangleAlert,
-  hash: Fingerprint,
-};
-
-/** Where a chip leads: documents and hashes to the vault, money to Financials, the rest to the globe. */
-function chipTarget(chip: MsgChip): { view: ViewId; label: string } {
-  if (chip.kind === 'doc' || chip.kind === 'hash') return { view: 'documents', label: 'Open in the Document Vault' };
-  if (chip.kind === 'escrow') return { view: 'financials', label: 'Open the escrow pipeline' };
-  if (chip.kind === 'alert' && /mismatch|rms|examination|hold/i.test(chip.label)) return { view: 'documents', label: 'Open the documents behind this alert' };
-  return { view: 'tower', label: 'Show on the Control Tower' };
+/** The document a chip points at, if it names one on the record. */
+function docOf(chip: MsgChip, shipment: ShipmentId | null): DocMeta | undefined {
+  if (!shipment || (chip.kind !== 'doc' && chip.kind !== 'hash')) return undefined;
+  return FLEET[shipment].documents.find((d) => chip.label.includes(d.ref) || d.ref.startsWith(chip.label) || chip.label.includes(d.ref.split(' · ')[0]));
 }
 
-function MessageChip({ chip, shipment, removable, onRemove }: { chip: MsgChip; shipment?: ShipmentId | null; removable?: boolean; onRemove?: () => void }) {
-  const Icon = CHIP_ICON[chip.kind];
-  const hex = TONE_HEX[chip.tone];
-  const setView = useShipment((s) => s.setView);
-  const select = useShipment((s) => s.selectShipment);
-  const target = chipTarget(chip);
-  const style = { color: hex, background: `color-mix(in oklab, ${hex} 8%, var(--color-paper))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${hex} 22%, transparent)` };
-  const cls = `inline-flex h-[22px] items-center gap-1 rounded-lg px-2 text-[10.5px] font-semibold ${chip.kind === 'hash' || chip.kind === 'doc' ? 'num' : ''}`;
-  if (removable)
-    return (
-      <span className={cls} style={style}>
-        <Icon size={11} />
-        {chip.label}
-        <button onClick={onRemove} className="ml-0.5 opacity-60 hover:opacity-100" aria-label={`Remove ${chip.label}`}>
-          ×
-        </button>
-      </span>
-    );
-  return (
-    <button
-      onClick={() => {
-        if (shipment) select(shipment);
-        setView(target.view);
-      }}
-      title={target.label}
-      className={`${cls} transition-transform hover:-translate-y-px hover:brightness-95 active:translate-y-0`}
-      style={style}
-    >
-      <Icon size={11} />
-      {chip.label}
-    </button>
-  );
+/** Which station on the route model a flagship milestone belongs to. */
+function placeOf(label: string): StationId | null {
+  if (/chakan|stuffed|e-seal|factory/i.test(label)) return 'chakan';
+  if (/suez|red sea|cape/i.test(label)) return 'suez';
+  if (/rotterdam|discharg/i.test(label)) return 'rotterdam';
+  if (/duisburg|deliver/i.test(label)) return 'duisburg';
+  if (/gate|leo|vgm|jnpt|board|load|booking|custom|examin|mismatch/i.test(label)) return 'jnpt';
+  return null;
 }
 
-/* --- Thread ----------------------------------------------------------------------------- */
+/* --- Thread --------------------------------------------------------------------------------- */
 
-const QUICK = ["What's the ETA?", 'Are the documents reconciled?'];
+const SHOW: [Show, string][] = [
+  ['all', 'Everything'],
+  ['docs', 'Documents'],
+  ['alerts', 'Problems'],
+  ['road', 'From the driver'],
+];
 
-function Thread() {
+function Thread({ onPlace }: { onPlace: (v: StageView) => void }) {
   const channel = useShipment((s) => s.channel);
   const setChannel = useShipment((s) => s.setChannel);
   const all = useShipment((s) => s.messages);
@@ -196,347 +141,412 @@ function Thread() {
   const markRead = useShipment((s) => s.markRead);
   const escalate = useShipment((s) => s.escalate);
   const nowH = useShipment((s) => s.nowH);
+  const [show, setShow] = useState<Show>('all');
+  const [query, setQuery] = useState<string | null>(null);
   const c = CHANNEL_BY_ID[channel];
-  const messages = useMemo(() => all.filter((m) => m.channel === channel), [all, channel]);
-  const shipment = c.shipment ?? useShipment.getState().selected;
+  const inRoom = useMemo(() => all.filter((m) => m.channel === channel), [all, channel]);
+  const messages = inRoom.filter((m) => {
+    if (show === 'docs' && !m.chips?.some((x) => x.kind === 'doc' || x.kind === 'hash')) return false;
+    if (show === 'alerts' && !m.chips?.some((x) => x.kind === 'alert')) return false;
+    if (show === 'road' && m.via !== 'driver-app') return false;
+    const q = query?.trim().toLowerCase();
+    return !q || m.text.toLowerCase().includes(q) || !!m.chips?.some((x) => x.label.toLowerCase().includes(q));
+  });
   const scroller = useRef<HTMLDivElement>(null);
 
   // Reading the channel marks it read, including messages that arrive while it is open.
-  useEffect(() => {
-    markRead(channel);
-  }, [channel, messages.length, markRead]);
-
+  useEffect(() => markRead(channel), [channel, inRoom.length, markRead]);
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: messages.length ? 'smooth' : 'auto' });
-  }, [messages.length, channel, typing]);
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
+  }, [inRoom.length, channel, typing, show]);
 
   const today = formatDay(nowH);
   const yesterday = formatDay(nowH - 24);
 
   return (
-    <section className={`${panel} flex flex-col overflow-hidden`} aria-label={`${c.name} thread`}>
-      <header className="flex items-center gap-3 border-b border-hairline px-5 py-3">
+    <section className="flex min-h-0 min-w-0 flex-col" aria-label={`${laneOf(channel)} conversation`}>
+      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--color-hairline)] px-5 py-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h2 className="num truncate text-[14px] font-semibold text-ink max-lg:sr-only">{c.name}</h2>
-            <label className="min-w-0 lg:hidden">
-              <span className="sr-only">Channel</span>
-              <select value={channel} onChange={(e) => setChannel(e.target.value as ChannelId)} className="num max-w-full truncate rounded-lg bg-slate-900/[0.05] py-1 pr-1 pl-2 text-[13px] font-semibold text-ink">
-                {CHANNELS.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="truncate text-[11px] text-muted">{c.topic}</div>
+          <h2 className="plate-title truncate text-[22px] leading-none text-ink max-lg:sr-only">{laneOf(channel)}</h2>
+          <select value={channel} onChange={(e) => setChannel(e.target.value as ChannelId)} aria-label="Conversation" className="field lg:hidden">
+            {CHANNELS.map((x) => (
+              <option key={x.id} value={x.id}>
+                {laneOf(x.id)}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 truncate text-[12.5px] text-muted">{c.topic.replaceAll(' · ', ', ').replaceAll(' → ', ' to ')}</p>
         </div>
-        <div className="flex -space-x-1.5 max-sm:hidden">
-          {ROLE_ORDER.map((r) => (
-            <span key={r} className="rounded-full ring-2 ring-white">
-              <RoleAvatar role={r} shipment={shipment} size={24} />
-            </span>
-          ))}
-        </div>
-        <button
-          onClick={escalate}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber/30 bg-amber/[0.06] px-2.5 text-[11.5px] font-semibold text-amber transition-colors hover:bg-amber/[0.12]"
-          title="Escalate to whoever holds the baton, with a 2-hour response SLA"
-        >
-          <TriangleAlert size={13} /> Escalate
+        {query === null ? (
+          <button onClick={() => setQuery('')} className="grid h-9 w-9 place-items-center rounded-[5px] text-muted hover:bg-black/5 hover:text-ink" aria-label="Search this conversation">
+            <Search size={16} />
+          </button>
+        ) : (
+          <label className="field flex !w-[210px] items-center gap-2">
+            <Search size={14} className="shrink-0 text-subtle" />
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a message" aria-label="Find a message" className="min-w-0 flex-1 bg-transparent outline-none" />
+            <button onClick={() => setQuery(null)} aria-label="Close search" className="text-subtle hover:text-ink">
+              <X size={14} />
+            </button>
+          </label>
+        )}
+        <button onClick={escalate} className="key-btn !h-9" title="Raise it with whoever holds the next move, with a 2-hour response time">
+          <TriangleAlert size={14} /> Escalate
         </button>
       </header>
+      <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] border-b border-[var(--color-hairline)] px-4 py-2" role="radiogroup" aria-label="Show">
+        {SHOW.map(([id, l]) => (
+          <button key={id} role="radio" aria-checked={show === id} onClick={() => setShow(id)} className={clsx('h-8 shrink-0 rounded-[5px] px-3 text-[12.5px] font-semibold transition-colors', show === id ? 'bg-[var(--graphite)] text-white' : 'text-muted hover:bg-black/5 hover:text-ink')}>
+            {l}
+          </button>
+        ))}
+      </div>
 
-      <div ref={scroller} className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      <div ref={scroller} className="scroll-quiet min-h-0 flex-1 overflow-y-auto bg-[#eef0ea] px-5 pt-2 pb-5 max-lg:min-h-[320px]">
         {messages.map((m, i) => {
           const day = formatDay(m.h);
-          const newDay = i === 0 || formatDay(messages[i - 1].h) !== day;
-          const grouped = !newDay && messages[i - 1].author === m.author && m.h - messages[i - 1].h < 0.5 && !m.mine === !messages[i - 1].mine;
+          const prev = messages[i - 1];
+          const newDay = !prev || formatDay(prev.h) !== day;
+          const grouped = !newDay && prev.author === m.author && m.h - prev.h < 0.5 && !m.mine === !prev.mine;
           return (
             <div key={m.id}>
-              {newDay && (
-                <div className="my-3 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-[rgba(15,23,42,0.07)]" />
-                  <span className="text-[10px] font-semibold tracking-[0.1em] text-subtle uppercase">{day === today ? 'Today' : day === yesterday ? 'Yesterday' : day}</span>
-                  <span className="h-px flex-1 bg-[rgba(15,23,42,0.07)]" />
-                </div>
-              )}
-              <Message m={m} grouped={grouped} />
+              {newDay && <p className="pt-5 pb-1 text-center text-[12px] text-subtle">{day === today ? 'Today' : day === yesterday ? 'Yesterday' : day}</p>}
+              <Message m={m} grouped={grouped} onPlace={onPlace} />
             </div>
           );
         })}
+        {messages.length === 0 && <p className="py-16 text-center text-[13.5px] text-muted">{query ? 'No message matches that.' : 'Nothing of that kind in this conversation yet.'}</p>}
         <AnimatePresence>
           {typing && typing.channel === channel && (
-            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-2 flex items-center gap-2 pl-[46px] text-[11px] text-muted">
-              <span className="flex gap-0.5">
+            <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 flex items-center gap-2 pl-[44px] text-[12.5px] text-muted">
+              <span className="flex gap-1">
                 {[0, 1, 2].map((d) => (
-                  <motion.span
-                    key={d}
-                    className="h-1.5 w-1.5 rounded-full bg-subtle"
-                    animate={{ opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
-                    transition={{ duration: 0.9, repeat: Infinity, delay: d * 0.15 }}
-                  />
+                  <motion.span key={d} className="h-1.5 w-1.5 rounded-full bg-[#7d8782]" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity, delay: d * 0.15 }} />
                 ))}
               </span>
-              {typing.author in ROLES ? partyOf(useShipment.getState().assignments, typing.shipment ?? FLAGSHIP, typing.author as Role).person : authorName({ author: typing.author } as ChatMessage)} is typing…
-            </motion.div>
+              {authorName({ author: typing.author, shipment: typing.shipment })} is writing
+            </motion.p>
           )}
         </AnimatePresence>
       </div>
-
-      <Composer quick={QUICK} />
+      <Composer />
     </section>
   );
 }
 
-function Message({ m, grouped }: { m: ChatMessage; grouped: boolean }) {
+function Message({ m, grouped, onPlace }: { m: ChatMessage; grouped: boolean; onPlace: (v: StageView) => void }) {
   const assignments = useShipment((s) => s.assignments);
   const role = m.author in ROLES ? (m.author as Role) : null;
   const party = role ? partyOf(assignments, m.shipment ?? FLAGSHIP, role) : null;
+  const machine = !role;
+  const mine = !!m.mine;
   return (
-    <motion.div
-      layout="position"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className={`group flex gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-900/[0.02] ${grouped ? '-mt-1' : 'mt-1.5'} ${m.mine ? 'bg-cobalt/[0.03]' : ''}`}
-    >
-      <div className="w-[34px] shrink-0">{!grouped && <Avatar m={m} />}</div>
-      <div className="min-w-0 flex-1">
+    <motion.article initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }} className={clsx('flex gap-3', grouped ? 'mt-1.5' : 'mt-4', mine && 'flex-row-reverse')}>
+      <div className="w-8 shrink-0">
+        {!grouped &&
+          (role ? (
+            <Avatar role={role} shipment={m.shipment ?? FLAGSHIP} />
+          ) : (
+            <span className="grid h-8 w-8 place-items-center rounded-[7px] bg-white text-ink shadow-[inset_0_0_0_1px_rgb(28_35_33/0.25)]" aria-hidden>
+              {m.author === 'ai' ? <Bot size={16} /> : m.author === 'system' ? <Layers size={15} /> : <Radio size={15} />}
+            </span>
+          ))}
+      </div>
+      <div className={clsx('flex max-w-[min(78%,620px)] min-w-0 flex-col', mine ? 'items-end' : 'items-start')}>
         {!grouped && (
-          <div className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className="text-[12.5px] font-semibold text-ink">{party?.person ?? authorName(m)}</span>
-            {role && <RoleBadge role={role} className="translate-y-[-1px]" />}
-            {m.author === 'ai' && <span className="rounded-md bg-cobalt/[0.08] px-1.5 text-[9.5px] font-bold text-cobalt">AI</span>}
-            <span className="truncate text-[10.5px] text-subtle">{party?.org ?? (m.author in ULIP_BY_ID ? ULIP_BY_ID[m.author as UlipId].system : 'Automation')}</span>
-            {m.shipment && m.channel === 'customs' && <span className="num text-[10px] text-subtle">· {m.shipment.slice(-4)}</span>}
-            {m.mine && <span className="text-[10px] font-semibold text-cobalt">· You</span>}
+          <p className={clsx('mb-1 flex flex-wrap items-baseline gap-x-2 text-[12px] text-subtle', mine && 'flex-row-reverse')}>
+            <span className="text-[13px] font-semibold text-ink">{mine ? 'You' : (party?.person ?? authorName(m))}</span>
+            <span>{role ? ROLES[role].label : m.author === 'ai' ? 'Automated check' : m.author === 'system' ? 'Record' : 'Government feed'}</span>
             {m.via === 'driver-app' && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-violet/[0.08] px-1.5 text-[9.5px] font-semibold text-violet">
-                <Smartphone size={9} /> via Driver app
+              <span className="inline-flex items-center gap-1">
+                <Smartphone size={11} /> from the cab
               </span>
             )}
-            <span className="num ml-auto text-[10px] text-subtle opacity-70">{formatTime(m.h)}</span>
-          </div>
+            <span className="num">{formatTime(m.h)}</span>
+          </p>
         )}
-        <div className="text-[12.5px] leading-relaxed text-ink">{m.text}</div>
-        {m.chips && m.chips.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <div
+          className={clsx(
+            'px-4 py-2.5 text-[13.5px] leading-relaxed',
+            mine ? 'rounded-[12px] rounded-tr-[3px] bg-[var(--graphite)] text-white' : machine ? 'rounded-[6px] bg-transparent text-ink shadow-[inset_0_0_0_1px_rgb(28_35_33/0.2)]' : 'rounded-[12px] rounded-tl-[3px] bg-white text-ink shadow-[0_1px_2px_rgb(28_35_33/0.12)]',
+          )}
+        >
+          {m.text}
+        </div>
+        {!!m.chips?.length && (
+          <div className={clsx('mt-2 flex flex-wrap gap-2', mine && 'justify-end')}>
             {m.chips.map((c, i) => (
-              <MessageChip key={i} chip={c} shipment={m.shipment} />
+              <Evidence key={i} chip={c} shipment={m.shipment} onPlace={onPlace} />
             ))}
           </div>
         )}
       </div>
-    </motion.div>
+    </motion.article>
   );
 }
 
-function Composer({ quick }: { quick: string[] }) {
+/** What a message carries: a paper, a place on the route, money, or a warning. Each opens its source. */
+function Evidence({ chip, shipment, onPlace, onRemove }: { chip: MsgChip; shipment: ShipmentId | null; onPlace?: (v: StageView) => void; onRemove?: () => void }) {
+  const setView = useShipment((s) => s.setView);
+  const select = useShipment((s) => s.selectShipment);
   const role = useShipment((s) => s.role);
-  const channel = useShipment((s) => s.channel);
+  const doc = docOf(chip, shipment);
+  const place = shipment === FLAGSHIP && chip.kind !== 'escrow' ? placeOf(chip.label) : null;
+  const open = (v: ViewId) => {
+    if (shipment) select(shipment);
+    setView(v);
+  };
+  if (doc || chip.kind === 'doc' || chip.kind === 'hash') {
+    const locked = doc && doc.access[role] === 'none';
+    return (
+      <span className="relative">
+        <button onClick={() => !onRemove && open('documents')} className="sheet flex w-[236px] items-center gap-3 px-3.5 py-3 text-left text-[#23282a] !shadow-[0_1px_2px_rgb(28_35_33/0.3),0_12px_22px_-14px_rgb(28_35_33/0.7)] transition-transform duration-150 hover:-translate-y-0.5">
+          <FileText size={18} className="shrink-0 text-[#5b6264]" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[12.5px] font-semibold">{doc?.name ?? (chip.kind === 'hash' ? 'Sealed record' : 'Document')}</span>
+            <span className="num mt-0.5 block truncate text-[11px] text-[#5b6264]">{locked ? 'Closed to your seat' : (doc?.ref ?? chip.label)}</span>
+          </span>
+          <span className="w-9 overflow-hidden">
+            <Barcode value={(doc?.ref ?? chip.label).slice(0, 8)} width={36} height={20} />
+          </span>
+        </button>
+        {onRemove && (
+          <button onClick={onRemove} aria-label={`Remove ${doc?.name ?? chip.label}`} className="absolute -top-2 -right-2 grid h-6 w-6 place-items-center rounded-full bg-[var(--graphite)] text-white">
+            <X size={12} />
+          </button>
+        )}
+      </span>
+    );
+  }
+  const alertDoc = chip.kind === 'alert' && /mismatch|rms|examination|hold/i.test(chip.label);
+  return (
+    <button
+      onClick={() => (place && onPlace && !alertDoc ? onPlace(place) : open(chip.kind === 'escrow' ? 'financials' : alertDoc ? 'documents' : 'tower'))}
+      title={place && !alertDoc ? `Show ${STATION_BY_ID[place].name} on the route model` : undefined}
+      className={clsx('flex h-9 items-center gap-2 rounded-[6px] px-3 text-[12.5px] font-semibold transition-colors', chip.tone === 'crimson' ? 'bg-[#f7ddd9] text-[#8c1d14] hover:bg-[#f3cfc9]' : 'bg-white text-ink shadow-[inset_0_0_0_1px_rgb(28_35_33/0.16)] hover:bg-[#fbfbf8]')}
+    >
+      <LampDot state={LAMP[chip.tone] ?? 'white'} />
+      {chip.label.replace(' · ', ', ')}
+      {place && !alertDoc ? <MapPin size={13} className="text-subtle" /> : <ChevronRight size={13} className="opacity-60" />}
+    </button>
+  );
+}
+
+/* --- Composer -------------------------------------------------------------------------------- */
+
+function Composer() {
+  const role = useShipment((s) => s.role);
   const post = useShipment((s) => s.postMessage);
   const shipment = useShipment((s) => CHANNEL_BY_ID[s.channel].shipment ?? s.selected);
-  const person = useShipment((s) => partyOf(s.assignments, CHANNEL_BY_ID[s.channel].shipment ?? s.selected, s.role).person);
   const driver = useShipment((s) => partyOf(s.assignments, CHANNEL_BY_ID[s.channel].shipment ?? s.selected, 'transporter').person);
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<MsgChip[]>([]);
+  const [menu, setMenu] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const papers = FLEET[shipment].documents.filter((d) => d.access[role] !== 'none');
 
   const send = (t = text) => {
     if (!t.trim() && !attached.length) return;
-    post(t.trim() || 'Attaching for reference.', { chips: attached.length ? attached : undefined });
+    post(t.trim() || 'Attached for reference.', { chips: attached.length ? attached : undefined });
     setText('');
     setAttached([]);
     ref.current?.focus();
   };
-
-  // The channel's title document: the e-BL for ocean, the house air waybill for air.
-  const titleDoc = FLEET[shipment].documents.find((d) => d.id === 'ebl' || d.id === 'awb');
-  const attach = () => {
-    if (!titleDoc) return;
-    const chip: MsgChip = { kind: 'doc', label: `${titleDoc.name} · ${titleDoc.ref}`, tone: 'cobalt' };
+  const attach = (d: DocMeta) => {
+    const chip: MsgChip = { kind: 'doc', label: `${d.name} · ${d.ref}`, tone: 'cobalt' };
     setAttached((a) => (a.some((x) => x.label === chip.label) ? a : [...a, chip]));
+    setMenu(false);
     ref.current?.focus();
   };
-  const pingDriver = () => post(`@${driver} can you share your position and ETA to the gate?`, { intent: 'ping-driver' });
-  const escalateCha = () =>
-    post(`Escalating to the CHA: please prioritise customs on ${shipment}.`, {
-      intent: 'escalate-cha',
-      chips: [{ kind: 'alert', label: 'Escalated to CHA · SLA 2h', tone: 'amber' }],
-    });
-  const insertCls =
-    'h-7 rounded-full bg-cobalt/[0.07] px-2.5 text-[11px] font-semibold text-cobalt shadow-[inset_0_0_0_1px_rgb(37_99_235/0.15)] transition-colors hover:bg-cobalt/[0.12]';
-
+  const quick = {
+    position: () => post(`@${driver} can you share your position and ETA to the gate?`, { intent: 'ping-driver' }),
+    customs: () => post(`Escalating to the CHA: please prioritise customs on ${shipment}.`, { intent: 'escalate-cha', chips: [{ kind: 'alert', label: 'Escalated to CHA · SLA 2h', tone: 'amber' }] }),
+    arrival: () => send("What's the ETA?"),
+    papers: () => send('Are the documents reconciled?'),
+  };
+  const labels: Record<keyof typeof quick, string> = { position: `Ask ${driver.split(' ')[0]} for a position`, customs: 'Ask customs to prioritise', arrival: 'When does it arrive?', papers: 'Do the papers agree?' };
   return (
-    <div className="border-t border-hairline px-4 pt-2.5 pb-3">
-      <div className="mb-2 flex flex-wrap gap-1.5">
-        <button onClick={attach} className={insertCls}>
-          + Attach {titleDoc?.id === 'awb' ? 'HAWB' : 'e-BL'}
-        </button>
-        <button onClick={pingDriver} className={insertCls}>
-          + Ping Driver
-        </button>
-        <button onClick={escalateCha} className={insertCls}>
-          + Escalate to CHA
-        </button>
-        <span className="mx-0.5 h-7 w-px bg-[rgba(15,23,42,0.08)]" />
-        {quick.map((q) => (
-          <button
-            key={q}
-            onClick={() => send(q)}
-            className="h-7 rounded-full bg-slate-900/[0.04] px-2.5 text-[11px] font-medium text-muted transition-colors hover:bg-cobalt/[0.08] hover:text-cobalt"
-          >
-            {q}
+    <div className="border-t border-[var(--color-hairline)] px-5 pt-3 pb-4">
+      <div className="mb-2.5 flex flex-wrap gap-2">
+        {(Object.keys(labels) as (keyof typeof quick)[]).map((k) => (
+          <button key={k} onClick={() => quick[k]()} className="h-8 shrink-0 rounded-full px-3 text-[12.5px] text-ink shadow-[inset_0_0_0_1px_rgb(28_35_33/0.2)] transition-colors hover:bg-white">
+            {labels[k]}
           </button>
         ))}
       </div>
       {attached.length > 0 && (
-        <div className="mb-1.5 flex flex-wrap gap-1.5">
+        <div className="mb-3 flex flex-wrap gap-3 pt-2">
           {attached.map((c) => (
-            <MessageChip key={c.label} chip={c} removable onRemove={() => setAttached((a) => a.filter((x) => x.label !== c.label))} />
+            <Evidence key={c.label} chip={c} shipment={shipment} onRemove={() => setAttached((a) => a.filter((x) => x.label !== c.label))} />
           ))}
         </div>
       )}
-      <div className="flex items-end gap-2 rounded-2xl bg-paper p-2 shadow-[inset_0_0_0_1px_var(--hud-ring)] focus-within:shadow-[inset_0_0_0_1.5px_rgb(37_99_235/0.55),0_0_0_4px_rgb(37_99_235/0.08)]">
-        <span className="mb-0.5 flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900/[0.04] py-1 pr-2 pl-1" title={`Posting as ${ROLES[role].label}`}>
-          <RoleAvatar role={role} shipment={CHANNEL_BY_ID[channel].shipment ?? undefined} size={20} />
-          <RoleBadge role={role} />
-        </span>
+      <div className="relative flex items-end gap-2 rounded-[8px] bg-white p-1.5 shadow-[inset_0_0_0_1px_rgb(28_35_33/0.25)] focus-within:shadow-[inset_0_0_0_2px_var(--graphite)]">
+        <button onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label="Attach a document" className="grid h-9 w-9 shrink-0 place-items-center rounded-[5px] text-muted hover:bg-black/5 hover:text-ink">
+          <Paperclip size={17} />
+        </button>
         <textarea
           ref={ref}
           value={text}
           rows={1}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
+            if (e.key === 'Escape') setMenu(false);
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               send();
             }
           }}
-          placeholder={`Message as ${person}…`}
+          placeholder={`Write to everyone on this shipment, as ${ROLES[role].label.toLowerCase()}`}
           aria-label="Message"
-          className="max-h-28 min-h-[30px] flex-1 resize-none bg-transparent py-1 text-[12.5px] text-ink outline-none placeholder:text-subtle"
+          className="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-1 py-[7px] text-[13.5px] leading-snug text-ink outline-none placeholder:text-subtle"
         />
-        <button
-          onClick={() => send()}
-          disabled={!text.trim() && !attached.length}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gold text-gold-ink shadow-[0_6px_14px_-6px_rgb(232_181_74/0.55)] transition-all hover:brightness-110 active:scale-95 disabled:bg-slate-200 disabled:shadow-none"
-          aria-label="Send message"
-        >
-          <ArrowUp size={15} strokeWidth={2.5} />
+        <button onClick={() => send()} disabled={!text.trim() && !attached.length} className="grid h-9 w-9 shrink-0 place-items-center rounded-[6px] bg-[var(--lever)] text-white transition-colors hover:brightness-110 disabled:bg-[#c9cdc6] disabled:text-[#6a726d]" aria-label="Send message">
+          <ArrowUp size={17} strokeWidth={2.4} />
         </button>
-      </div>
-      <div className="mt-1.5 text-[10px] text-subtle">
-        Enter to send · Shift+Enter for a new line · switch who you are acting as with the role switcher or keys 1–4
+        <AnimatePresence>
+          {menu && (
+            <motion.ul initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }} transition={{ duration: 0.15 }} className="absolute bottom-[calc(100%+8px)] left-0 z-20 w-[320px] overflow-hidden rounded-[8px] bg-white py-1 shadow-[0_20px_50px_-16px_rgb(28_35_33/0.55),0_0_0_1px_rgb(28_35_33/0.12)]" aria-label="Documents you can attach">
+              {papers.map((d) => (
+                <li key={d.id}>
+                  <button onClick={() => attach(d)} className="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-[#f1f2ee]">
+                    <FileText size={15} className="text-subtle" />
+                    <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{d.name}</span>
+                    <span className="num text-[11.5px] text-subtle">{d.ref.split(' · ')[0].slice(-14)}</span>
+                  </button>
+                </li>
+              ))}
+            </motion.ul>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
 }
 
-/* --- Mini-brief ------------------------------------------------------------------------- */
+/* --- The shipment beside the talk ------------------------------------------------------------ */
 
-function MiniBrief() {
+const WHERE = { road: 'On the road', rail: 'On the train', sea: 'At sea', air: 'In the air' } as const;
+
+function Scene({ view, onView }: { view: StageView; onView: (v: StageView) => void }) {
   const channel = useShipment((s) => s.channel);
   const selected = useShipment((s) => s.selected);
   const id: ShipmentId = CHANNEL_BY_ID[channel].shipment ?? selected;
-  const rows = usePortfolio();
-  const row = rows.find((r) => r.id === id)!;
+  const row = usePortfolio().find((r) => r.id === id)!;
   const def = FLEET[id];
   const state = useShipment();
   const schedule = useScheduleFor(id);
   const statuses = milestoneStatuses(schedule, state.nowH, state.nowH);
-  const pinned = def.documents.slice(0, 3);
-  const driver = state.messages.filter((m) => m.via === 'driver-app' && m.shipment === id).slice(-3).reverse();
+  const c = cargoAt(schedule, state.nowH);
+  const [map, setMap] = useState(false);
+  const [wide, setWide] = useState(() => window.innerWidth >= 1280);
+  useEffect(() => {
+    const on = () => setWide(window.innerWidth >= 1280);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  if (!wide) return null;
+  // Asking for a place always means the model, even while the satellite view is up.
+  const model = id === FLAGSHIP && (!map || view !== 'box');
+  const satellite = <SatelliteMap schedule={schedule} nowH={state.nowH} label={`${row.origin} to ${row.destination} by satellite`} aspect={352 / 250} />;
   const next = schedule.milestones.find((m) => statuses[m.id] !== 'done');
-  const holderTone: Tone = ROLES[row.baton.role].tone;
-
   return (
-    <aside className={`${panel} scroll-quiet overflow-y-auto p-4 max-xl:hidden`} aria-label="Active shipment brief">
-      <div className="eyebrow">Active shipment brief</div>
-      <div className="mt-1 flex items-center justify-between gap-2">
-        <span className="num text-[13px] font-semibold text-ink">{id}</span>
-        <Pill tone={row.status.tone} pulse={row.status.alert}>
-          {row.status.label}
-        </Pill>
-      </div>
-      <div className="text-[12px] text-muted">
-        {def.origin} → {def.destination} · {def.carrier}
-      </div>
-      <div className="mt-3 rounded-xl bg-[#F7F9FC] px-2 pt-1 shadow-[inset_0_0_0_1px_var(--hud-ring)]">
-        <ModeTrack legs={row.legs} labels width={260} />
+    <aside className="scroll-quiet min-h-0 overflow-y-auto border-l border-[var(--color-hairline)]" aria-label="The shipment now">
+      <div className="relative h-[250px] overflow-hidden bg-[#cfd3cb]">
+        {model ? <MiniStage view={view} onPick={onView} fallback={satellite} /> : satellite}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pt-12 pb-3 text-white">
+          <div className="text-[14px] font-semibold">{model && view !== 'box' && view !== 'route' ? STATION_BY_ID[view].name : row.progress >= 1 ? 'Delivered' : c.moving ? WHERE[c.leg.mode] : 'Standing'}</div>
+          <div className="num text-[12px] text-white/85">
+            {Math.abs(c.lat).toFixed(2)}° {c.lat >= 0 ? 'N' : 'S'}, {Math.abs(c.lon).toFixed(2)}° {c.lon >= 0 ? 'E' : 'W'}
+          </div>
+        </div>
+        {id === FLAGSHIP && (
+          <div className="absolute top-3 right-3 flex gap-1.5">
+            {view !== 'box' && model && (
+              <button onClick={() => onView('box')} className="flex h-8 items-center gap-1.5 rounded-[5px] bg-white/92 px-2.5 text-[12px] font-semibold text-ink hover:bg-white">
+                <Truck size={13} /> Back to the box
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setMap(model);
+                onView('box');
+              }}
+              className="flex h-8 items-center gap-1.5 rounded-[5px] bg-white/92 px-2.5 text-[12px] font-semibold text-ink hover:bg-white"
+            >
+              {model ? <Satellite size={13} /> : <Layers size={13} />} {model ? 'Satellite' : 'Model'}
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="mt-3 rounded-2xl p-3" style={{ background: `color-mix(in oklab, ${TONE_HEX[holderTone]} 6%, var(--color-paper))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${TONE_HEX[holderTone]} 18%, transparent)` }}>
-        <div className="eyebrow" style={{ color: TONE_HEX[holderTone] }}>
-          Baton holder
+      <div className="px-5 py-4">
+        <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+          <LampDot state={LAMP[row.status.tone]} blink={row.status.alert} /> {row.status.label}
         </div>
-        <div className="mt-1.5 flex items-center gap-2.5">
-          <RoleAvatar role={row.baton.role} shipment={id} size={34} ring />
-          <div className="min-w-0 leading-tight">
-            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">
-              {row.baton.person} <RoleBadge role={row.baton.role} />
-            </div>
-            <div className="truncate text-[11px] text-muted">{row.baton.task}</div>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-[12.5px]">
+          <div>
+            <dt className="text-subtle">Arrives {def.destination}</dt>
+            <dd className="num mt-0.5 text-[13.5px] font-semibold text-ink">{formatStamp(schedule.deliveredH, def.destTz).slice(4, 16)}</dd>
+          </div>
+          <div>
+            <dt className="text-subtle">Time left</dt>
+            <dd className="num mt-0.5 text-[13.5px] font-semibold text-ink">{formatDuration(Math.max(0, schedule.deliveredH - state.nowH))}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="border-t border-[var(--color-hairline)] px-5 py-4">
+        <h3 className="text-[13.5px] font-semibold text-ink">Next move</h3>
+        <div className="mt-2.5 flex items-start gap-3">
+          <Avatar role={row.baton.role} shipment={id} size={36} />
+          <div className="min-w-0 text-[12.5px] leading-snug">
+            <div className="text-[13px] font-semibold text-ink">{row.baton.person}</div>
+            <div className="text-muted">{row.baton.task}</div>
+            {next && <div className="num mt-1 text-[12px] text-subtle">due {formatStamp(next.plannedH).slice(4, 16)}</div>}
           </div>
         </div>
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-        <div className="rounded-xl bg-slate-900/[0.025] px-2.5 py-2">
-          <dt className="text-[9px] font-semibold tracking-[0.1em] text-subtle uppercase">ETA {def.destination}</dt>
-          <dd className="num mt-0.5 font-semibold text-ink">{formatStamp(schedule.deliveredH, def.destTz).slice(0, 16)}</dd>
+      <div className="border-t border-[var(--color-hairline)] px-5 py-4">
+        <div className="flex items-baseline justify-between">
+          <h3 className="text-[13.5px] font-semibold text-ink">Papers</h3>
+          <button
+            onClick={() => {
+              state.selectShipment(id);
+              state.setView('documents');
+            }}
+            className="text-[12.5px] font-semibold text-ink underline decoration-black/25 underline-offset-2 hover:decoration-black"
+          >
+            Open all
+          </button>
         </div>
-        <div className="rounded-xl bg-slate-900/[0.025] px-2.5 py-2">
-          <dt className="text-[9px] font-semibold tracking-[0.1em] text-subtle uppercase">Next milestone</dt>
-          <dd className="mt-0.5 truncate font-semibold text-ink">{next?.label ?? 'Delivered'}</dd>
-        </div>
-      </dl>
-
-      <div className="eyebrow mt-4 mb-1.5">Pinned documents</div>
-      <ul className="space-y-1.5">
-        {pinned.map((d) => {
-          const st = docState(id, d, state, statuses);
-          return (
-            <li key={d.id} className="flex items-center gap-2 rounded-xl bg-paper px-2.5 py-2 shadow-[inset_0_0_0_1px_var(--hud-ring)]">
-              <FileText size={13} className="shrink-0 text-muted" />
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-[11.5px] font-semibold text-ink">{d.name}</div>
-                <div className="num truncate text-[10px] text-subtle">{d.ref}</div>
-              </div>
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: TONE_HEX[st.tone] }} title={st.label} />
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="eyebrow mt-4 mb-1.5 flex items-center gap-1.5">
-        <Smartphone size={11} /> Synced from the driver app
-      </div>
-      {driver.length ? (
-        <ul className="space-y-1.5">
-          {driver.map((m) => (
-            <li key={m.id} className="rounded-xl bg-violet/[0.05] px-2.5 py-2 text-[11px] leading-snug text-ink shadow-[inset_0_0_0_1px_rgb(124_58_237/0.12)]">
-              <div className="num mb-0.5 text-[9.5px] font-semibold text-violet">{formatTime(m.h)} · {partyOf(state.assignments, id, 'transporter').person}</div>
-              {m.text}
-            </li>
-          ))}
+        <ul className="mt-1.5">
+          {def.documents.map((d) => {
+            const st = docState(id, d, state, statuses);
+            return (
+              <li key={d.id} className="flex items-center gap-2.5 py-1.5 text-[12.5px]">
+                <LampDot state={LAMP[st.tone] ?? 'off'} blink={st.pulse} />
+                <span className="min-w-0 flex-1 truncate text-ink">{d.name}</span>
+                <span className="text-[12px] text-subtle">{st.label.split(' · ')[0]}</span>
+              </li>
+            );
+          })}
         </ul>
-      ) : (
-        <div className="text-[11px] text-subtle">No driver updates yet.</div>
-      )}
+      </div>
       {id === FLAGSHIP && state.actuals.gateIn === undefined && (
-        <button
-          onClick={() => {
-            state.setView('tower');
-            state.setPhone(true);
-          }}
-          className="mt-2 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl bg-violet/[0.08] text-[11.5px] font-semibold text-violet transition-colors hover:bg-violet/[0.14]"
-        >
-          <Smartphone size={13} /> Open driver simulator
-        </button>
+        <div className="border-t border-[var(--color-hairline)] px-5 py-4">
+          <button
+            onClick={() => {
+              state.setView('tower');
+              state.setPhone(true);
+            }}
+            className="key-btn w-full"
+          >
+            <Smartphone size={14} /> See what the driver sees
+          </button>
+        </div>
       )}
     </aside>
   );

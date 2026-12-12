@@ -70,7 +70,7 @@ export function SharedDocs() {
       <div className="grid grid-cols-[300px_minmax(0,1fr)] max-lg:grid-cols-1">
         <div className="border-r border-[var(--color-hairline)] p-5 max-lg:border-r-0 max-lg:border-b">
           <label className="block">
-            <span className="engraved mb-1 block !text-[10px]">Document type</span>
+            <span className="mb-1 block text-[12px] text-muted">Document type</span>
             <select className="field" value={kind} onChange={(e) => setKind(e.target.value as DocKind)}>
               {DOC_KINDS.map((k) => (
                 <option key={k}>{k}</option>
@@ -94,11 +94,11 @@ export function SharedDocs() {
           >
             <FileUp size={22} className="text-[var(--lever)]" />
             <span className="text-[13px] font-semibold text-ink">{busy ? 'Fingerprinting…' : 'Drop a file or choose one'}</span>
-            <span className="text-[11.5px] text-muted">PDF, image or spreadsheet. Kept in this browser for the demo.</span>
+            <span className="text-[12px] text-muted">PDF, image or spreadsheet. Kept in this browser for the demo.</span>
           </button>
           <input ref={input} type="file" multiple className="sr-only" onChange={(e) => void ingest(e.target.files).then(() => e.target && (e.target.value = ''))} />
           {hidden > 0 && (
-            <p className="mt-3 text-[11.5px] text-subtle">
+            <p className="mt-3 text-[12px] text-subtle">
               {hidden} file{hidden === 1 ? '' : 's'} on this shipment {hidden === 1 ? 'is' : 'are'} not shared with your seat.
             </p>
           )}
@@ -128,7 +128,7 @@ function DocRow({ d, mine, open, onToggle }: { d: SharedDoc; mine: boolean; open
   return (
     <li className="px-5 py-3.5">
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-9 shrink-0 place-items-center rounded-[3px] bg-[var(--plate-hi)] text-[9px] font-bold text-muted shadow-[inset_0_0_0_1px_var(--color-hairline)]">
+        <span className="grid h-10 w-9 shrink-0 place-items-center rounded-[3px] bg-[var(--plate-hi)] text-[10px] font-bold text-muted shadow-[inset_0_0_0_1px_var(--color-hairline)]">
           {(d.name.split('.').pop() ?? 'FILE').slice(0, 4).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
@@ -136,11 +136,11 @@ function DocRow({ d, mine, open, onToggle }: { d: SharedDoc; mine: boolean; open
             <span className="truncate text-[13.5px] font-semibold text-ink">{d.name}</span>
             <span className="text-[12px] text-muted">{d.kind}</span>
           </div>
-          <div className="num mt-0.5 text-[11.5px] text-subtle">
+          <div className="num mt-0.5 text-[12px] text-subtle">
             {size(d.sizeBytes)} · {owner.org.split(' ')[0]} · {stamp(d.at)} · sha256 {d.sha256.slice(0, 12)}…
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="engraved mr-1 !text-[9.5px]">Shared with</span>
+            <span className="mr-1 text-[12px] text-muted">Shared with</span>
             {ROLE_ORDER.map((r) => {
               const on = d.sharedWith.includes(r) || owner.role === r;
               return (
@@ -150,13 +150,13 @@ function DocRow({ d, mine, open, onToggle }: { d: SharedDoc; mine: boolean; open
                   onClick={() => toggle(r)}
                   aria-pressed={on}
                   className={clsx(
-                    'h-6 rounded-[3px] px-2 text-[11px] font-semibold transition-colors disabled:cursor-default',
+                    'h-6 rounded-[3px] px-2 text-[12px] font-semibold transition-colors disabled:cursor-default',
                     on ? 'bg-[var(--color-ink)] text-white' : 'bg-[var(--enamel-deep)] text-muted',
                     mine && owner.role !== r && 'hover:ring-1 hover:ring-[var(--lever)]',
                   )}
                   title={mine ? `${on ? 'Revoke' : 'Grant'} access for the ${ROLES[r].label}` : undefined}
                 >
-                  {ROLES[r].short}
+                  {ROLES[r].label.replace('Freight ', '').replace('Customs ', '')}
                 </button>
               );
             })}
@@ -192,7 +192,7 @@ function DocRow({ d, mine, open, onToggle }: { d: SharedDoc; mine: boolean; open
                   <strong className="font-semibold text-ink">{PERSONA_BY_ID[e.by].person}</strong> <span className="text-muted">{e.action}</span>
                   {e.detail && <span className="text-muted"> · {e.detail}</span>}
                 </span>
-                <span className="num shrink-0 text-[11px] text-subtle">{stamp(e.at)}</span>
+                <span className="num shrink-0 text-[12px] text-subtle">{stamp(e.at)}</span>
               </li>
             ))}
           </motion.ol>

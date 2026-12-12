@@ -14,7 +14,8 @@ import { getEngine, manualRequest, sendManual } from '@/autopilot/controller';
 import { GUIDANCE_LABEL, LICENCE_FLAG } from '@/autopilot/compliance/engine';
 import type { GateRequest } from '@/autopilot/script';
 import { useAutopilot } from '@/autopilot/store';
-import { CATEGORY_LABEL } from '@/data/providers';
+import { CATEGORY_LABEL, PROVIDER_BY_ID, providerCurrency } from '@/data/providers';
+import { showUsd } from '@/lib/money';
 import { ghostBtn, primaryBtn } from './fields';
 import { RAG_STYLE } from './rag';
 import { confirmStop } from './ui';
@@ -57,7 +58,8 @@ function GateCard({ request, mode }: { request: GateRequest; mode: 'run' | 'manu
   };
 
   const rag = RAG_STYLE[request.rag];
-  const fmt = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+  const first = PROVIDER_BY_ID[request.recipients[0]?.id ?? ''];
+  const fmt = (n: number) => showUsd(n, first ? providerCurrency(first) : 'INR');
   return (
     <motion.div
       data-autopilot-ui

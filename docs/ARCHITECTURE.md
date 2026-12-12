@@ -13,9 +13,10 @@ flowchart TB
   subgraph Views["Workspace views (lazy-loaded)"]
     D[Route panel desk]:::v
     C[Command center]:::v
+    Sh[Shipments]:::v
     T[Outside view: globe and live views]:::v
     R[Requests and tasks]:::v
-    Dc[Documents]:::v
+    Dc[Documents and compliance]:::v
     P[Partner directory]:::v
     M[Messages]:::v
     F[Money]:::v
@@ -29,11 +30,15 @@ flowchart TB
   subgraph Core["Pure logic"]
     E["lib/schedule.ts<br/>buildSchedule · cargoAt · milestoneStatuses<br/>batonAt · escrowStatus"]
     CMD["lib/command.ts<br/>BOARD dataset · DIMENSIONS"]
+    CL["lib/clearance.ts<br/>five gates · requirements"]
+    MN["lib/money.ts<br/>currency rules"]
     AP["autopilot/*<br/>plan · compliance · matching · script"]
   end
   Views <--> SS
   Views <--> CS
   SS --> E --> Views
+  E --> CL --> Dc
+  MN --> Views
   CMD --> C
   AP --> Views
   AP -- "POST /api/parse-requirement" --> SRV["server/parseRequirement.ts<br/>Claude · zod structured output · offline fallback"]
@@ -84,12 +89,23 @@ How these map to external systems (Logi-Sys jobs, MSSIDC outcome reporting) is i
 
 | Function | Returns | Used by |
 | --- | --- | --- |
-| `cargoAt` | leg, fraction, phase | route panel train, globe marker |
+| `cargoAt` | leg, fraction, phase | scale model, globe marker |
 | `milestoneStatuses` | done / active / risk / blocked / forecast / pending for each milestone | lamps, tasks, guided path |
 | `batonAt` | which role holds the shipment and its task | header line, sign-in, landing strip |
-| `escrowStatus` | locked / blocked / scheduled / released | escrow stamps, money Sankey |
+| `escrowStatus` | locked / blocked / scheduled / released | Money page, command center money flow |
 
 Because the functions are pure, the timeline scrubber, the command center and the 3D views all render consistent states for any hour.
+
+Four more pure modules build on it:
+
+| Module | What it derives | Used by |
+| --- | --- | --- |
+| `lib/clearance.ts` | Five compliance gates, each with requirements in the state done, open, blocked or later | Documents, Compliance tab |
+| `lib/timeAxis.ts` | A time axis pinned to the stations on the scale model, so the scrubber handle sits under the box | Route panel |
+| `lib/conditions.ts` | When the box reaches each stretch of water, speed and course, sunrise and sunset. Wind, swell and queues are seeded and synthetic | Outside view watch panel |
+| `lib/money.ts` | Formatting, conversion and parsing for INR, USD, EUR and GBP at fixed demo rates | Every page that shows an amount |
+
+**Currency rule:** shipment data is priced in a US dollar base. Show an amount with `showUsd(usd, currency)` in the currency it is paid in, or `formatMoney` if it is already in that currency. An amount with no transaction behind it, such as a total, is shown in rupees. Do not format money by hand.
 
 ## Collaboration layer
 
@@ -101,6 +117,8 @@ Because the functions are pure, the timeline scrubber, the command center and th
 - notices;
 - imported orders;
 - connectors.
+
+The bid room (`pages/BidRoom.tsx`) scores open quotes on price, transit and on-time record, with weights that follow the chosen priority. Prices are compared in rupees, and a quote that gives no transit time earns half marks for speed rather than the top ones.
 
 Actions raise notices automatically. For example, `respond` notifies the exporter, and `award` creates a task for the winning seat.
 
@@ -141,10 +159,10 @@ Persistence is `zustand/persist` on localStorage under `one-shipment.collab.v1`.
 
 It also holds a 14-day risk outlook. Figures missing from the source records are derived deterministically from the id (mulberry32), so the board is stable across reloads.
 
-- **LaneTerrain** (R3F): 196 bars that damp to their height. Hover, click and orbit work on it, and selected bars glow under bloom.
+- **LaneTerrain** (R3F): the delay board, 196 bars that move to their height. It shows delay risk or likely cost, in relief or from above. Hover, click and orbit work on it.
 - **ParallelCoords** (SVG): pointer-captured brushing on each axis. Brushes combine with AND.
-- **MoneySankey** (SVG): band width is value, colour is escrow state, and released bands pulse.
-- **Radar** (SVG): a series for each forwarder, with hover to isolate.
+- **MoneySankey** (SVG): payouts on the shared shipment. Band width follows value on a log scale; colour is escrow state.
+- **Scorecard** (SVG): forwarders compared one measure at a time, each on its own scale, where right is always better.
 
 Selection and brushes are lifted into `CommandPage`, so every chart responds to every other.
 
@@ -152,10 +170,13 @@ Selection and brushes are lifted into `CommandPage`, so every chart responds to 
 
 | Scene | File | Notes |
 | --- | --- | --- |
-| Landing run | `components/landing/RunScene.tsx` | One sticky canvas for a 640vh section. Scroll progress (a motion value read inside `useFrame`) picks the chapter. The box moves along a Catmull-Rom track, the camera blends between per-chapter shots, and the lamps change state. Bloom and vignette. Rendering stops when the section is off screen. |
-| Risk terrain | `components/command/LaneTerrain.tsx` | Damped bar heights, emissive lamp colours, Bloom, OrbitControls without wheel zoom so the page still scrolls. |
-| Globe | `components/globe/*` | Photoreal NASA imagery, never unmounted; its frameloop pauses when not visible. |
+| Scale model | `components/stage/*` | The route from Chakan to Duisburg as one baseboard. `models.ts` builds each vehicle, crane and building from real parts with `kit.ts`, merged by finish so each draws in a few calls. `layout.ts` maps the schedule to positions. `RouteWorld` is the scene; `RouteStage` adds cameras and labels for the route panel; `MiniStage` is the small version in Messages. |
+| Landing run | `components/landing/RunScene.tsx` | The same `RouteWorld`, lit for night, in one sticky canvas. Scroll progress moves the box, and a director blends between one camera shot per chapter, with separate shots for tall screens. Ambient occlusion, bloom, antialiasing and vignette. Rendering stops when the section is off screen. |
+| Delay board | `components/command/LaneTerrain.tsx` | Instanced bars coloured by risk, OrbitControls without wheel zoom so the page still scrolls. |
+| Globe | `components/globe/*` | Photoreal NASA imagery with corridor, chase and overhead cameras (`cameraMode.ts`). Never unmounted; its frameloop pauses when not visible. |
 | Live views | `components/live/*` | Street-level port and highway scenes, instanced vehicles and containers. |
+
+Scenes that can be still render on demand, and pixel density is capped, so integrated graphics can keep up. If WebGL is missing, the route panel shows `RouteStrip` instead.
 
 ## Server
 

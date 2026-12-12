@@ -7,7 +7,8 @@ import { CountUp } from '@/components/hud/ui';
 import { LANES, type LaneTemplate } from '@/data/lanes';
 import { INCUMBENT, PARTNER_IDS, PARTNERS } from '@/data/partners';
 import { CO2_FACTOR, ROLES, type RouteId } from '@/data/shipment';
-import { formatDuration, formatKg, formatStamp, formatUsd } from '@/lib/format';
+import { showUsd } from '@/lib/money';
+import { formatDuration, formatKg, formatStamp } from '@/lib/format';
 import { getRoute } from '@/lib/route';
 import { useShipment } from '@/store/shipment';
 
@@ -171,7 +172,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
               </div>
 
               <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-[#F7F9FC] p-3 shadow-[inset_0_0_0_1px_var(--hud-ring)] max-sm:grid-cols-1">
-                <Summary label="Freight estimate" value={<CountUp value={freight} format={(n) => formatUsd(n)} duration={0.5} />} />
+                <Summary label="Freight estimate" value={<CountUp value={freight} format={(n) => showUsd(n, 'USD')} duration={0.5} />} />
                 <Summary label={`ETA ${lane.destination}`} value={formatStamp(etaH, lane.destTz).slice(0, 16)} />
                 <Summary
                   label="Scope 3 CO₂e"

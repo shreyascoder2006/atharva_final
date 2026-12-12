@@ -12,7 +12,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-1c2321?logo=typescript&logoColor=3178C6)
 ![Three.js](https://img.shields.io/badge/WebGL-three.js%20%2B%20R3F-1c2321?logo=threedotjs&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-1c2321?logo=vite&logoColor=FFD62E)
-![Tests](https://img.shields.io/badge/tests-115%20passing-2FA866)
+![Tests](https://img.shields.io/badge/tests-127%20passing-2FA866)
 ![PS1](https://img.shields.io/badge/LogiTHON%202026-Problem%20statement%201-2747B8)
 
 [**Explainer: who it is for and why**](docs/one-shipment-explainer.html) · [**Partner strategy: Softlink Global and MSSIDC**](docs/strategy/README.md) · [All docs](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [PS1 coverage](docs/PS1-COVERAGE.md) · [Seats and flows](docs/PERSONAS.md) · [Glossary](docs/DOMAIN.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Design system](DESIGN.md)
@@ -21,7 +21,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 
 <br />
 
-![Landing page: the Chakan to Duisburg route as a signal-box model at night, five stations linked to one floating shipment record](docs/images/landing-hero.jpg)
+![Landing page: a 3D scale model of the export route at night, with the factory, the port at JNPT and a loaded container ship](docs/images/landing-hero.jpg)
 
 ---
 
@@ -31,6 +31,8 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 - [Who it is for](#who-it-is-for)
 - [What is in the build](#what-is-in-the-build)
 - [Tour](#tour)
+- [Compliance on the record](#compliance-on-the-record)
+- [Money and currency](#money-and-currency)
 - [How it works](#how-it-works)
 - [Partners and go-to-market](#partners-and-go-to-market)
 - [Run it](#run-it)
@@ -90,17 +92,21 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 
 | Area | What it does |
 | --- | --- |
-| **Landing page** | A scroll-driven WebGL run (React Three Fiber, bloom, vignette): the page opens on the route at night, and scrolling moves the container through five chapters (book, road, customs, sea, paid). The camera follows the party who acts, lamps turn from blue to green, and an escrow ledger counts up. After the run come an interactive before-and-after network, the five seats, a sticky feature tour with live mini-demos and a brushable chart. |
+| **Landing page** | A scroll-driven run through one export on a 3D scale model at night. Scrolling moves the container through booking, road, customs, sea and payment; each chapter names who acts, what proves it and what it pays. After the run: an interactive before-and-after of who talks to whom, what each seat can see of the papers, a feature tour and a live chart from the command center. |
 | **Seat sign-in and guided path** | Five personas. The judges' guided path walks seven real steps across every seat, and each step ticks off only when the record shows it happened. |
-| **Route panel (home for each seat)** | A signal-box schematic of the shipment, drawn from the schedule engine. Lamps per milestone: green done, blue yours, white next, amber risk, red blocked. "Your lever" holds the seat's next action, escrow stamp and KPIs. |
+| **Route panel (home for each seat)** | A lit 3D scale model of the whole corridor: factory, two ports with cranes, ship, train and trucks, all placed by the schedule engine. Pick a station, follow the box, scrub through time or run the journey. A lamp for each milestone: green done, blue yours, white next, amber risk, red blocked. "Your lever" holds the seat's next action. Without WebGL it falls back to a flat route strip. |
 | **Seat workbenches** | Each partner runs its own book, not just the shared shipment. The forwarder has **Bookings**: sailings, TEU allocation, cut-offs, VGM and B/L. The broker has **Filings**: shipping bills, ICEGATE log, queries, examination, LEO and incentives. The transporter has **Fleet & trips**: trucks, document expiry, FASTag, e-Way bills and dispatch. The exporter has **Orders & LCs**: letters of credit and every partner's stage. The navigation is gated by seat, and actions on the shared line drive the real milestones. See [seats](docs/PERSONAS.md). |
-| **Command center** | A 3D **risk terrain** (14 shipments × 14 days, orbitable, bloom-lit), **parallel coordinates** across six dimensions with axis brushing, a **money Sankey** from the buyer's LC through escrow to each party, a partner **radar**, live counters and the event log. All views share one selection. |
-| **Requests and tasks** | Exporter RFQs to verified providers. Partner seats answer from their own inbox (quote, decline, question). Award opens a task; a five-column task board covers assign, acknowledge, progress, query and done. |
+| **Command center** | A 3D **delay board** (14 shipments × 14 days) that switches between delay risk and likely cost, and between relief and a view from above. Below it, **linked curves** across six measures that filter by dragging, **money waiting on proof**, and three forwarders compared measure by measure. All views share one selection. |
+| **Shipments** | Every shipment on one time board, problems first, with filters, search and a detail panel showing each leg. |
+| **Requests and tasks** | Exporters ask verified providers for a service. Partner seats answer from their own inbox (quote, decline, question). The bid room scores answers by price, transit and on-time record, weighted by what matters on that job. An award opens a task on a five-stage drag-and-drop board with a 48-hour deadline line. |
+| **Documents** | Invoice, packing list and bill of lading drawn as papers and compared field by field, with the reason for each mismatch. Access is set seat by seat, with prices hidden where a seat should not see them. SHA-256 fingerprints, uploads and an access log. |
+| **Compliance** | A tab in Documents that arranges every export requirement under the five gates the cargo has to pass. See [below](#compliance-on-the-record). |
+| **Messages** | One conversation per shipment. Papers, milestones and payments travel with the message and open their source; the shipment model or a satellite view sits beside the thread. |
+| **Money** | A cash forecast, escrow released step by step on proof, a what-if on delay cost, cost per shipment and an invoice ledger. See [currency rules](#money-and-currency). |
+| **Connections** | A switchboard showing which source supplies which fact on the shared record: Tally Prime, SAP Business One, Zoho Books, Odoo, carrier track and trace, spreadsheet upload and five ULIP feeds (Logi-Sys from Softlink Global is listed as designed, not built). CSV/TSV import with column mapping turns an order into a freight request. The carbon planner prices greener legs and fills in the CBAM statement. |
 | **Notifications** | A bell for each seat: exceptions, reminders, requests and updates, with read state. |
-| **Documents** | Document X-Ray (cross-document reconciliation with reasons), SHA-256 chain of custody, plus shared uploads fingerprinted in the browser, sharing for each seat and an access log. |
-| **Connections** | ERP connectors (Tally Prime, SAP B1, Zoho Books, Odoo, carrier DCSA T&T; Logi-Sys from Softlink Global listed as proposed) and CSV/TSV import with automatic column mapping; any imported order becomes a freight request in one click. ULIP topology and the GLEC/CBAM carbon view. |
 | **Partner directory** | 45 fictional providers with verified-credential badges (GSTIN, IEC, CHA licence, AEO, EORI) and match scores. |
-| **Outside view** | The photoreal NASA-imagery globe with every corridor, plus street-level 3D live views of six ports and two highways. |
+| **Outside view** | The photoreal NASA-imagery globe with every corridor and three cameras (corridor, chase, overhead). A watch panel gives speed, local time at the box and the waters ahead with arrival times and synthetic conditions. Street-level 3D live views of six ports and two highways. |
 | **Shipment Autopilot** | Free text → parse (Claude, server-side) → plan → 14 compliance rules → provider matching → drafted requests. A ghost cursor drives the real UI, and nothing is sent without an approval. |
 | **Driver magic link** | A phone-sized trip screen: confirm arrival with a photo, report a road hazard. |
 
@@ -108,40 +114,79 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/landing-run.jpg" alt="The run at the customs chapter: JNPT lamp lit, Document X-Ray reconciling weights, LEO granted" /><br /><sub><b>Landing.</b> Scroll runs the shipment; customs chapter.</sub></td>
-<td width="50%"><img src="docs/images/landing-feature.png" alt="Sticky feature tour: proof-gated escrow releasing step by step" /><br /><sub><b>Landing.</b> Sticky feature tour with live mini-demos.</sub></td>
+<td width="50%"><img src="docs/images/landing-run.jpg" alt="The customs chapter: the container ship at JNPT under the cranes" /><br /><sub><b>Landing.</b> Scroll runs the shipment; the customs chapter.</sub></td>
+<td width="50%"><img src="docs/images/landing-paid.jpg" alt="The whole route from Chakan to Duisburg as one scale model" /><br /><sub><b>Landing.</b> The last chapter: everyone paid on their own proof.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/images/command-terrain.png" alt="Command center: 3D risk terrain beside a ranked board" /><br /><sub><b>Command center.</b> Orbitable 3D risk terrain; click a bar to select.</sub></td>
-<td><img src="docs/images/command-parallel.png" alt="Parallel coordinates across six shipment dimensions" /><br /><sub><b>Command center.</b> Six dimensions; drag any axis to brush.</sub></td>
+<td width="50%"><img src="docs/images/desk-exporter.jpg" alt="Exporter desk with the 3D route panel and time scrubber" /><br /><sub><b>Route panel.</b> The exporter’s desk: the whole corridor, live.</sub></td>
+<td width="50%"><img src="docs/images/outside-view.jpg" alt="The globe with the corridor lit and the watch panel" /><br /><sub><b>Outside view.</b> The same shipment from orbit, with what lies ahead.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/images/command-charts.png" alt="Money Sankey and forwarder radar" /><br /><sub><b>Command center.</b> Money flow through escrow; partner radar.</sub></td>
-<td><img src="docs/images/desk-exporter.jpg" alt="Exporter desk with route panel and lever" /><br /><sub><b>Route panel.</b> The exporter's desk.</sub></td>
+<td width="50%"><img src="docs/images/command-board.jpg" alt="3D delay board beside a ranked list of shipments" /><br /><sub><b>Command center.</b> Delay risk over the next 14 days.</sub></td>
+<td width="50%"><img src="docs/images/command-curves.jpg" alt="Curves across six shipment measures" /><br /><sub><b>Command center.</b> Drag an axis to find what the risky ones share.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/images/requests.jpg" alt="Requests with quotes compared side by side" /><br /><sub><b>Requests.</b> Quotes side by side; award in one click.</sub></td>
-<td><img src="docs/images/desk-driver.jpg" alt="Driver magic-link screen" /><br /><sub><b>Driver.</b> The link that pays the transporter.</sub></td>
+<td width="50%"><img src="docs/images/documents.jpg" alt="Three papers with the mismatched weight linked in red" /><br /><sub><b>Documents.</b> The 450 kg gap, caught before filing.</sub></td>
+<td width="50%"><img src="docs/images/compliance.jpg" alt="Five compliance gates and the requirements under customs" /><br /><sub><b>Compliance.</b> Every rule, who owns it and what it blocks.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/images/erp-import.jpg" alt="Spreadsheet import with automatic column mapping" /><br /><sub><b>Connections.</b> ERP connectors and CSV import.</sub></td>
-<td><img src="docs/images/signin.jpg" alt="Seat sign-in with the live route line" /><br /><sub><b>Sign-in.</b> Five seats and the guided path.</sub></td>
+<td width="50%"><img src="docs/images/requests.jpg" alt="Quotes scored side by side" /><br /><sub><b>Requests.</b> Answers scored by what matters on this job.</sub></td>
+<td width="50%"><img src="docs/images/tasks.jpg" alt="Five-stage task board with a deadline line" /><br /><sub><b>Tasks.</b> The award becomes a task with a deadline.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/messages.jpg" alt="A conversation with the shipment model beside it" /><br /><sub><b>Messages.</b> Papers, places and people in one thread.</sub></td>
+<td width="50%"><img src="docs/images/money.jpg" alt="Cash forecast above the escrow steps" /><br /><sub><b>Money.</b> Cash forecast, and proof that releases it.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/connections.jpg" alt="Switchboard of sources wired to facts on the shared record" /><br /><sub><b>Connections.</b> Which source supplies which fact.</sub></td>
+<td width="50%"><img src="docs/images/shipments.jpg" alt="Time board of all shipments with a detail panel" /><br /><sub><b>Shipments.</b> One time board, problems first.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/landing-problem.jpg" alt="Eight companies wired to each other" /><br /><sub><b>Landing.</b> Today: everyone asks everyone.</sub></td>
+<td width="50%"><img src="docs/images/desk-driver.jpg" alt="Driver magic-link screen" /><br /><sub><b>Driver.</b> The link that pays the transporter.</sub></td>
 </tr>
 </table>
 
-<p align="center"><img src="docs/images/mobile-landing.png" width="240" alt="Landing on a phone" />&nbsp;&nbsp;<img src="docs/images/mobile-desk.jpg" width="240" alt="Exporter desk on a phone" /></p>
+<p align="center"><img src="docs/images/mobile-landing.jpg" width="240" alt="Landing on a phone" />&nbsp;&nbsp;<img src="docs/images/mobile-desk.jpg" width="240" alt="Exporter desk on a phone" /></p>
+
+## Compliance on the record
+
+The Compliance tab answers one question: what still stands between this box and its next gate? `src/lib/clearance.ts` arranges the requirements under five gates and derives each one's state from the shared record, so fixing a weight or uploading a bill of lading moves this view too.
+
+| Gate | Where | Examples of what it asks for |
+| --- | --- | --- |
+| Leave the factory | Chakan | Exporter registrations, Letter of Undertaking, denied-party and SCOMET check, e-Way Bill |
+| Customs, LEO | JNPT | Papers that agree, shipping bill and Let Export Order, RoDTEP claim, certificate of origin |
+| Load the vessel or aircraft | JNPT | Verified gross mass (VGM), gate pass and seal check, security screening, ICS2 entry summary |
+| Enter the country | Port of discharge | Title document, importer’s EORI or customs code, import declaration with duty and VAT |
+| Bring the money home | The exporter's bank | Presentation to the bank, realisation certificate (e-BRC) |
+
+Each requirement names who asks for it, who must act and what proves it. Blocked items link to the fix, open items can be requested from the owner, and the list exports as CSV. It is guidance, not legal advice. Autopilot runs its own 14 rules earlier, while a shipment is still a plan ([docs/autopilot.md](docs/autopilot.md)).
+
+## Money and currency
+
+Every amount is shown in the currency the transaction is really made in:
+
+| Currency | Used for |
+| --- | --- |
+| US dollars | Export invoices, letters of credit, ocean and air freight |
+| Rupees | Trucking, customs clearance, Indian terminal charges |
+| Euros | Work done in the EU |
+| **Rupees by default** | Totals, budgets and anything with no single transaction behind it |
+
+All formatting goes through `src/lib/money.ts`. Rupees use lakh and crore. Conversion rates are fixed demo rates (₹88 per dollar, ₹102 per euro), not live ones.
 
 ## How it works
 
 ```mermaid
 flowchart TB
   subgraph Browser
-    UI["Views<br/>Landing · Route panel · Command center · Requests<br/>Documents · Partners · Money · Connections · Outside view"]
+    UI["Views<br/>Landing · Route panel · Command center · Shipments · Requests and tasks<br/>Documents · Compliance · Messages · Money · Connections · Outside view"]
     SS[("Shipment store<br/>Zustand")]
     CS[("Collaboration store<br/>Zustand + localStorage")]
     ENG["Schedule engine<br/>buildSchedule · milestoneStatuses · batonAt · escrowStatus"]
     AP["Autopilot<br/>plan · compliance · match · script"]
-    GL["WebGL<br/>globe · live views · hero · terrain"]
+    GL["WebGL<br/>scale model · globe · live views · delay board"]
     UI <--> SS
     UI <--> CS
     SS --> ENG
@@ -156,7 +201,7 @@ flowchart TB
   CS -. CollabTransport seam .-> API[(Future backend)]
 ```
 
-- **One engine, every view.** `src/lib/schedule.ts` is pure. The globe, route panel, lamps, escrow stamps and command center all derive from the same `Schedule`, so they cannot disagree.
+- **One engine, every view.** `src/lib/schedule.ts` is pure. The scale model, globe, lamps, compliance gates, escrow and command center all derive from the same `Schedule`, so they cannot disagree.
 - **Two stores.**
   - `store/shipment.ts` holds the live shipment: clock, actuals, disruptions, feed.
   - `store/collab.ts` holds the multi-party layer: seats, requests, tasks, shared files, notices, orders and connectors. It persists to localStorage behind a `CollabTransport` interface, ready for a real API.
@@ -171,7 +216,7 @@ sequenceDiagram
   participant ESC as Escrow
   EX->>R: Create RFQ (customs clearance)
   R-->>CHA: Lamp lights in the inbox
-  CHA->>R: Quote USD 520, 1 day
+  CHA->>R: Quote ₹45,760, 1 day
   R-->>EX: Notice: quote received
   EX->>R: Award to the broker
   R-->>CHA: Task "Confirm booking"
@@ -221,7 +266,7 @@ npm run dev            # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Typecheck, then production build to `dist/` |
-| `npm test` | 115 Vitest tests: schedule engine, autopilot, routes, finance |
+| `npm test` | 127 Vitest tests: schedule engine, autopilot, routes, finance, currency, conditions |
 | `npm run lint` | ESLint, including the rule that keeps the Anthropic SDK out of the browser |
 | `npm run smoke:autopilot` | Headless smoke run of the autopilot script |
 
@@ -235,15 +280,18 @@ The autopilot's free-text parser calls Claude on the server when `ANTHROPIC_API_
 src/
   App.tsx                 shell, routing, landing → sign-in → workspace
   components/
-    landing/              Landing page and the scroll-driven WebGL RunScene
-    command/              LaneTerrain (3D), ParallelCoords, Radar, MoneySankey
-    panel/                RoutePanel, SignIn, GuidedPath, kit, SharedDocs, ErpImport
-    pages/                Desk, Command, Requests, Shipments, Documents, Partners, Comms, Money, Connections
+    landing/              Landing (the run), RunScene (WebGL), Sections (everything below the run)
+    stage/                the 3D scale model: models, layout, RouteWorld, RouteStage, MiniStage
+    command/              LaneTerrain (3D delay board), ParallelCoords, MoneySankey, Scorecard
+    panel/                RoutePanel, RouteStrip (no-WebGL fallback), SignIn, GuidedPath, kit, ErpImport
+    pages/                Desk, Command, Shipments, Requests, BidRoom, TaskBoard, Documents, Partners, Comms, Money, Connections
+    documents/            Sheet (papers), Vault (access by seat), Clearance (compliance gates)
+    money/ connect/ comms/  cash and cost charts; switchboard and carbon; satellite view
     globe/ live/ twin/    the outside view, port and highway live views
     autopilot/ xray/ phone/ hud/ shell/ dash/
   autopilot/              parse, plan, compliance rules, matching, script, transport
   store/                  shipment.ts (live shipment), collab.ts (multi-party), work.ts (each seat's book)
-  lib/                    schedule engine, routes, command dataset, formatting
+  lib/                    schedule engine, routes, command dataset, clearance, money, conditions, time axis
   data/                   shipment, fleet, providers, partners, portfolio (all synthetic)
 server/                   parseRequirement: Claude with zod structured output
 docs/                     index, explainer, architecture, PS1 coverage, personas, glossary, demo script, roadmap
@@ -256,7 +304,7 @@ CHANGELOG.md              what changed, by date
 ## Quality bar
 
 - **Types:** TypeScript strict, `tsc -b` clean.
-- **Tests:** 115 passing (`vitest`).
+- **Tests:** 127 passing (`vitest`).
 - **Lint:** 0 errors.
 - **Design:** the Signal-Box Route Panel system in [`DESIGN.md`](DESIGN.md).
   - Enamel ground, graphite type and lamp colours.
@@ -264,18 +312,20 @@ CHANGELOG.md              what changed, by date
   - Archivo and JetBrains Mono.
 - **Accessibility:**
   - keyboard paths throughout;
-  - `prefers-reduced-motion` honoured, including the WebGL hero;
+  - `prefers-reduced-motion` honoured, including the 3D scenes;
   - focus states themed;
   - every SVG chart labelled.
 - **Performance:**
   - pages are lazy-loaded;
   - the globe is never unmounted and pauses when hidden;
-  - the 3D terrain and hero load on demand.
+  - 3D scenes load on demand and stop drawing when off screen;
+  - models are merged by material, so a crane draws in a few calls.
 
 ## Honesty and data
 
 - **Synthetic data:** every company, person, price and statistic in the app is synthetic.
 - **Simulated replies:** partner replies from the demo network, ERP syncs, government feeds and the bank side of escrow are simulated, and labelled where they appear.
+- **Simulated conditions:** wind, swell and port queues in the outside view are synthetic, as are currency rates.
 - **Real names:** real places, UN/LOCODEs, document types and regulations (VGM under SOLAS, e-Way bill, ICEGATE, ULIP, CBAM) are used as they exist.
 - **Real events:** the real-world cases in the explainer cite public events and are kept separate from the demo's fictional companies.
 

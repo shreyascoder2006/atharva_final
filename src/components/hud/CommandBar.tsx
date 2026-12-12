@@ -23,6 +23,7 @@ import clsx from 'clsx';
 import { FLEET, MODE_LABEL } from '@/data/fleet';
 import { DISRUPTIONS, ROLE_ORDER, ROLES, SHIPMENT_IDS, type DisruptionKind, type Mode, type ShipmentId } from '@/data/shipment';
 import { formatStamp, formatTime } from '@/lib/format';
+import { showUsd } from '@/lib/money';
 import { cargoAt, batonAt } from '@/lib/schedule';
 import { DARK_STAGE } from '@/lib/stage';
 import { usePlanFor, useScheduleFor, useSelectedSchedule, useShipment, useViewHour } from '@/store/shipment';
@@ -290,7 +291,7 @@ export function SimulateMenu() {
                 tone="danger"
                 icon={DISRUPTION_ICON[k]}
                 label={d.title}
-                hint={why ?? `${d.where} · $${d.ratePerDay.toLocaleString()}/day demurrage exposure`}
+                hint={why ?? `${d.where} · ${showUsd(d.ratePerDay, d.currency)}/day demurrage exposure`}
                 disabled={!!why}
                 onSelect={() => {
                   trigger(k);

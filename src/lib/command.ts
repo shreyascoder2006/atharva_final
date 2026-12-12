@@ -7,6 +7,7 @@
 import { FLEET } from '@/data/fleet';
 import { WATCHLIST } from '@/data/portfolio';
 import { SHIPMENT_IDS } from '@/data/shipment';
+import { showUsdCompact } from '@/lib/money';
 
 export interface BoardRow {
   id: string;
@@ -106,11 +107,11 @@ export interface Dimension {
 }
 
 export const DIMENSIONS: Dimension[] = [
-  { key: 'valueUsd', label: 'Cargo value', unit: 'USD', fmt: (v) => `$${Math.round(v / 1000)}k` },
+  { key: 'valueUsd', label: 'Cargo value', unit: 'INR', fmt: (v) => showUsdCompact(v) },
   { key: 'weightT', label: 'Gross weight', unit: 't', fmt: (v) => `${v.toFixed(1)} t` },
   { key: 'transitD', label: 'Transit', unit: 'days', fmt: (v) => `${Math.round(v)} d` },
   { key: 'co2T', label: 'CO2e', unit: 't', fmt: (v) => `${v.toFixed(1)} t` },
-  { key: 'exposureUsd', label: 'Demurrage exposure', unit: 'USD/day', fmt: (v) => `$${Math.round(v)}/d` },
+  { key: 'exposureUsd', label: 'Demurrage exposure', unit: 'INR per day', fmt: (v) => `${showUsdCompact(v)}/d` },
   { key: 'risk', label: 'Delay risk', unit: '%', fmt: (v) => `${Math.round(v)}%` },
 ];
 

@@ -13,8 +13,9 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { PROVIDERS } from '@/data/providers';
+import { PROVIDERS, providerCurrency } from '@/data/providers';
 import { ROLES, type Role } from '@/data/shipment';
+import { usdIn, type Currency } from '@/lib/money';
 
 /* --- Personas ------------------------------------------------------------------------ */
 
@@ -101,6 +102,9 @@ export const SERVICE_META: Record<ServiceKind, { label: string; role: Role | nul
   warehousing: { label: 'Warehousing', role: null, provider: ['warehouse'], unit: 'per tonne-month' },
 };
 
+/** The currency a service is bought in on this desk. */
+export const SERVICE_CURRENCY: Record<ServiceKind, Currency> = { ocean_freight: 'USD', air_freight: 'USD', customs_clearance: 'INR', transport: 'INR', warehousing: 'EUR' };
+
 export type ResponseKind = 'quote' | 'decline' | 'query';
 
 export interface RequestResponse {
@@ -112,7 +116,7 @@ export interface RequestResponse {
   seat?: PersonaId;
   kind: ResponseKind;
   amount?: number;
-  currency?: 'USD' | 'INR';
+  currency?: Currency;
   transitDays?: number;
   note: string;
   at: number;
@@ -375,8 +379,8 @@ function simulatedQuote(providerId: string, service: ServiceKind): RequestRespon
     from: p.id,
     fromName: p.name,
     kind: declined ? 'decline' : 'quote',
-    amount: declined ? undefined : Math.round(p.price.low + (p.price.high - p.price.low) * roll),
-    currency: 'USD',
+    amount: declined ? undefined : Math.round(usdIn(p.price.low + (p.price.high - p.price.low) * roll, providerCurrency(p))),
+    currency: providerCurrency(p),
     transitDays: declined ? undefined : p.transitDays,
     note: declined ? 'Simulated partner response · no capacity for this date.' : `Simulated partner response · ${SERVICE_META[service].unit}, indicative.`,
     at: Date.now(),

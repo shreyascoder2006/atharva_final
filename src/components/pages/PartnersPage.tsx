@@ -24,7 +24,7 @@ import {
   type Quote,
   type Weights,
 } from '@/data/partners';
-import { formatUsd } from '@/lib/format';
+import { showUsd } from '@/lib/money';
 import { TONE_HEX, type Tone } from '@/lib/palette';
 import { escrowStatus, milestoneStatuses } from '@/lib/schedule';
 import { CountUp } from '@/components/hud/ui';
@@ -104,7 +104,7 @@ function Marketplace() {
           </h2>
           <p className="mt-0.5 text-[11.5px] text-muted">Quote comparison for the active shipment</p>
         </div>
-        <span className="text-[11px] text-subtle">All-in USD · {def.incoterm}</span>
+        <span className="text-[11px] text-subtle">All-in, US dollars · {def.incoterm}</span>
       </div>
 
       <Priorities weights={weights} onChange={setWeights} />
@@ -171,11 +171,11 @@ function CurrentPartner() {
           {p ? (
             <Pill tone="emerald">
               <span className="flex items-center gap-1">
-                <BadgeCheck size={12} /> Assigned via marketplace · {formatUsd(quote!.priceUsd)}
+                <BadgeCheck size={12} /> Assigned via marketplace · {showUsd(quote!.priceUsd, 'USD')}
               </span>
             </Pill>
           ) : (
-            <Pill tone="slate">Incumbent · contracted rate {formatUsd(COSTS[id].freight)}</Pill>
+            <Pill tone="slate">Incumbent · contracted rate {showUsd(COSTS[id].freight, 'USD')}</Pill>
           )}
           <Pill tone="cobalt">Escrow payee: {p?.short ?? INCUMBENT.short}</Pill>
         </div>
@@ -333,11 +333,11 @@ function QuoteCard({
       <div className="mt-4 flex items-end justify-between">
         <div>
           <div className="num text-[28px] leading-none font-semibold tracking-[-0.03em] text-ink">
-            <CountUp value={q.priceUsd} format={(n) => formatUsd(n)} />
+            <CountUp value={q.priceUsd} format={(n) => showUsd(n, 'USD')} />
           </div>
           <div className="num mt-1 text-[11px] font-semibold" style={{ color: TONE_HEX[delta <= 0 ? 'emerald' : 'amber'] }}>
             {delta <= 0 ? '−' : '+'}
-            {formatUsd(Math.abs(delta))} vs current rate
+            {showUsd(Math.abs(delta), 'USD')} vs current rate
           </div>
         </div>
         <div className="text-right text-[11px] leading-tight text-muted">

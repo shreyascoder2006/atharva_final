@@ -49,6 +49,9 @@ export function onEarthMaps(listener: () => void) {
   };
 }
 
+/** True once there is a surface to show, even the small one. */
+export const earthReady = () => maps.day !== null;
+
 /** Start loading once per page; later calls return the same shared maps. */
 export function loadEarthMaps(gl: WebGLRenderer): EarthMaps {
   if (started) return maps;

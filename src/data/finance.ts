@@ -1,13 +1,14 @@
 /**
  * Landed logistics cost per shipment, and the invoices that are not escrow payouts.
  *
- * Amounts are USD unless a string says otherwise. Rupee amounts convert at a fixed
- * demo rate. Every invoice number and payee is fictional.
+ * Costs are held in a US dollar base and shown in the currency each is paid in
+ * (COST_CURRENCY). Every invoice number and payee is fictional.
  */
+import { formatMoney, INR_PER, type Currency } from '@/lib/money';
 import type { ShipmentId } from './shipment';
 
 /** Fixed demo exchange rate, ₹ per US$. */
-export const INR_PER_USD = 88;
+export const INR_PER_USD = INR_PER.USD;
 
 export type CostCategory = 'freight' | 'customs' | 'inland' | 'port' | 'insurance';
 
@@ -19,7 +20,10 @@ export const COST_LABEL: Record<CostCategory, string> = {
   insurance: 'Insurance',
 };
 
-/** Quoted cost lines per shipment, USD. Freight for live shipments follows the assigned partner's bid. */
+/** Freight is contracted in dollars; everything bought in India is paid in rupees. */
+export const COST_CURRENCY: Record<CostCategory, Currency> = { freight: 'USD', customs: 'INR', inland: 'INR', port: 'INR', insurance: 'INR' };
+
+/** Quoted cost lines per shipment, USD base. Freight for live shipments follows the assigned partner's bid. */
 export const COSTS: Record<string, Record<CostCategory, number>> = {
   'SHP-2611-0482': { freight: 3640, customs: 410, inland: 520, port: 380, insurance: 190 },
   'SHP-2611-0519': { freight: 4480, customs: 180, inland: 240, port: 160, insurance: 620 },
@@ -56,19 +60,21 @@ export interface StaticInvoice {
   payee: string;
   category: CostCategory | 'demurrage';
   amountUsd: number;
+  /** The currency on the invoice. */
+  currency: Currency;
   /** Hours relative to app load. */
   dueH: number;
   status: StaticStatus;
 }
 
 export const STATIC_INVOICES: StaticInvoice[] = [
-  { id: 'INV-AGL-0466-01', shipment: 'SHP-2611-0466', payee: 'Arabian Gateway Logistics', category: 'freight', amountUsd: 2950, dueH: -120, status: 'settled' },
-  { id: 'INV-NSP-0466-02', shipment: 'SHP-2611-0466', payee: 'Nhava Sheva terminal (THC)', category: 'port', amountUsd: 410, dueH: 78, status: 'pending' },
-  { id: 'INV-AGL-0507-01', shipment: 'SHP-2611-0507', payee: 'Arabian Gateway Logistics', category: 'freight', amountUsd: 3320, dueH: -150, status: 'settled' },
-  { id: 'INV-CMB-0507-02', shipment: 'SHP-2611-0507', payee: 'Colombo transhipment terminal', category: 'demurrage', amountUsd: 1240, dueH: 40, status: 'disputed' },
-  { id: 'INV-FXT-0507-03', shipment: 'SHP-2611-0507', payee: 'Haven Gateway Haulage', category: 'inland', amountUsd: 140, dueH: 310, status: 'pending' },
-  { id: 'INV-AGL-0531-01', shipment: 'SHP-2611-0531', payee: 'Arabian Gateway Logistics', category: 'freight', amountUsd: 1840, dueH: -190, status: 'settled' },
-  { id: 'INV-MSA-0531-02', shipment: 'SHP-2611-0531', payee: 'Changamwe ICD', category: 'port', amountUsd: 220, dueH: -30, status: 'settled' },
+  { id: 'INV-AGL-0466-01', shipment: 'SHP-2611-0466', payee: 'Arabian Gateway Logistics', category: 'freight', amountUsd: 2950, currency: 'USD', dueH: -120, status: 'settled' },
+  { id: 'INV-NSP-0466-02', shipment: 'SHP-2611-0466', payee: 'Nhava Sheva terminal (THC)', category: 'port', amountUsd: 410, currency: 'INR', dueH: 78, status: 'pending' },
+  { id: 'INV-AGL-0507-01', shipment: 'SHP-2611-0507', payee: 'Arabian Gateway Logistics', category: 'freight', amountUsd: 3320, currency: 'USD', dueH: -150, status: 'settled' },
+  { id: 'INV-CMB-0507-02', shipment: 'SHP-2611-0507', payee: 'Colombo transhipment terminal', category: 'demurrage', amountUsd: 1240, currency: 'USD', dueH: 40, status: 'disputed' },
+  { id: 'INV-FXT-0507-03', shipment: 'SHP-2611-0507', payee: 'Haven Gateway Haulage', category: 'inland', amountUsd: 140, currency: 'GBP', dueH: 310, status: 'pending' },
+  { id: 'INV-AGL-0531-01', shipment: 'SHP-2611-0531', payee: 'Arabian Gateway Logistics', category: 'freight', amountUsd: 1840, currency: 'USD', dueH: -190, status: 'settled' },
+  { id: 'INV-MSA-0531-02', shipment: 'SHP-2611-0531', payee: 'Changamwe ICD', category: 'port', amountUsd: 220, currency: 'USD', dueH: -30, status: 'settled' },
 ];
 
 /** "₹18,500" or "$2,140" → USD. */
@@ -76,5 +82,8 @@ export function moneyToUsd(amount: string): number {
   const n = Number(amount.replace(/[^0-9.]/g, ''));
   return amount.trim().startsWith('₹') ? n / INR_PER_USD : n;
 }
+
+/** The amount as printed on a static invoice. */
+export const invoiceText = (x: StaticInvoice) => formatMoney((x.amountUsd * INR_PER.USD) / INR_PER[x.currency], x.currency);
 
 export const LIVE_IDS: ShipmentId[] = ['SHP-2611-0482', 'SHP-2611-0519', 'SHP-2611-0494'];

@@ -89,3 +89,6 @@ export function formatAgo(hours: number): string {
 export function formatLatLonShort(lat: number, lon: number): string {
   return `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(4)}°${lon >= 0 ? 'E' : 'W'}`;
 }
+
+/** Mid-sentence form of a label, without flattening names: "Driving to JNPT" → "driving to JNPT". */
+export const lowerFirst = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));

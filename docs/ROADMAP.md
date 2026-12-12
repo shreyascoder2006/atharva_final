@@ -10,6 +10,10 @@ What is built, what comes next, and why. The partner context behind "Next" is in
 | Five seats with gated navigation and their own workbenches | Built, tested (`seats.test.ts`) |
 | Requests, quotes, award, task board, notices | Built |
 | Document X-Ray, SHA-256 chain of custody, shared files | Built |
+| Compliance gates derived from the record, with CSV export | Built |
+| Payments in their own currency, totals in rupees | Built, tested (`money.test.ts`); fixed demo rates |
+| 3D scale model of the corridor for the route panel, landing and messages | Built |
+| Greener-leg planner with CBAM statement | Built on synthetic figures |
 | Partner directory (45 synthetic providers) | Built |
 | Connectors: Tally, SAP B1, Zoho, Odoo, DCSA T&T, CSV; Logi-Sys listed as proposed | Simulated |
 | Command center, outside view, live views, WebGL landing | Built |
@@ -30,6 +34,7 @@ Driven by the [90-day pilot](strategy/PILOT-PLAN.md) with MSSIDC and Softlink.
 | 6 | Marathi localisation | MSSIDC cohort | All seats, starting with exporter and driver |
 | 7 | Real-time sync between devices | Everyone | Server-sent events or WebSockets on the event stream |
 | 8 | Audit export per organisation | Everyone | |
+| 9 | Live currency rates with a rate and date stamped on each conversion | Everyone | Replaces the fixed table in `lib/money.ts` |
 
 ## Later
 

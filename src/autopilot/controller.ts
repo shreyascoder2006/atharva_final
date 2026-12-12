@@ -2,7 +2,8 @@
  * Starts and owns the current run: builds the script from the brief, creates the
  * transport and the engine, and gives the engine its on-screen effects.
  */
-import { PROVIDER_BY_ID } from '@/data/providers';
+import { PROVIDER_BY_ID, providerCurrency } from '@/data/providers';
+import { showUsd } from '@/lib/money';
 import { AutopilotEngine, type Effects } from './engine';
 import { coverCapacity, scoreProvider } from './matching';
 import { registry, type TargetEntry } from './registry';
@@ -110,7 +111,7 @@ export function startRun(seed = DEMO_SEED): boolean {
     st.updateOutbound(id, patch);
     const o = st.outbound.find((x) => x.id === id);
     const per = o && PROVIDER_BY_ID[o.providerId]?.price.per;
-    if (o) st.log_('reply', `${o.providerName}: ${patch.status}${patch.reply?.priceUsd ? ` · $${patch.reply.priceUsd.toLocaleString('en-US')} per ${per}` : ''} (simulated)`);
+    if (o) st.log_('reply', `${o.providerName}: ${patch.status}${patch.reply?.priceUsd ? ` · ${showUsd(patch.reply.priceUsd, providerCurrency(PROVIDER_BY_ID[o.providerId]))} per ${per}` : ''} (simulated)`);
   });
   const engine = new AutopilotEngine(script, { registry, transport, effects: domEffects, seed, liveRequest });
   current = { engine, transport, script };

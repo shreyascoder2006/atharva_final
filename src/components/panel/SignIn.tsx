@@ -3,6 +3,7 @@ import { ArrowRight, Route } from 'lucide-react';
 
 import { Logo } from '@/components/hud/TopBar';
 import { ROLES, SHIPMENT } from '@/data/shipment';
+import { lowerFirst } from '@/lib/format';
 import { batonAt } from '@/lib/schedule';
 import { PERSONAS, useCollab, type PersonaId } from '@/store/collab';
 import { useSchedule, useShipment } from '@/store/shipment';
@@ -79,7 +80,7 @@ export function SignIn({ onBack }: { onBack?: () => void }) {
               <Route size={14} /> {SHIPMENT.id} · Chakan → Duisburg · live now
             </div>
             <div className="flex items-center gap-2 text-[12.5px] text-muted">
-              <LampDot state="lever" blink /> Baton with the <strong className="font-semibold text-ink">{ROLES[baton.role].label}</strong>: {baton.task.toLowerCase()}
+              <LampDot state="lever" blink /> Baton with the <strong className="font-semibold text-ink">{ROLES[baton.role].label}</strong>: {lowerFirst(baton.task)}
             </div>
           </div>
           <RoutePanel role={baton.role} compact />

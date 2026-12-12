@@ -1,17 +1,19 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
-import { Crosshair, X } from 'lucide-react';
+import { ArrowRight, Crosshair, X } from 'lucide-react';
 
 import { DashPage } from '@/components/dash/kit';
-import { Plate } from '@/components/panel/kit';
 import { LampDot } from '@/components/panel/RoutePanel';
+import { Plate } from '@/components/panel/kit';
 import { Feed } from '@/components/hud/WorkspacePanel';
-import { MoneySankey, ParallelCoords, passes, Radar, type Brushes, type Flow } from '@/components/command/Charts';
+import { MoneySankey, ParallelCoords, passes, RiskKey, Scorecard, type Brushes, type Flow } from '@/components/command/Charts';
+import type { TerrainMetric, TerrainView } from '@/components/command/LaneTerrain';
 import { moneyToUsd } from '@/data/finance';
 import { PROVIDERS } from '@/data/providers';
-import { ESCROW, SHIPMENT } from '@/data/shipment';
+import { ESCROW, SHIPMENT, SHIPMENT_IDS, type ShipmentId } from '@/data/shipment';
 import { BOARD, DIMENSIONS, riskHex } from '@/lib/command';
+import { formatCompact, parseMoney, showUsd, usdIn } from '@/lib/money';
 import { escrowStatus, milestoneStatuses } from '@/lib/schedule';
 import { useSchedule, useShipment } from '@/store/shipment';
 
@@ -21,148 +23,264 @@ function Count({ value, fmt }: { value: number; fmt: (v: number) => string }) {
   const mv = useMotionValue(0);
   const text = useTransform(mv, fmt);
   useEffect(() => {
-    const c = animate(mv, value, { duration: 1.1, ease: [0.16, 1, 0.3, 1] });
+    const c = animate(mv, value, { duration: 0.9, ease: [0.16, 1, 0.3, 1] });
     return () => c.stop();
   }, [mv, value]);
   return <motion.span className="num">{text}</motion.span>;
 }
 
+/** The dark instrument face every chart on this page is set in. */
+function Face({ title, note, action, children, className }: { title?: string; note?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={clsx('min-w-0 overflow-hidden rounded-[10px] bg-[#101513] text-white shadow-[0_18px_44px_-26px_rgb(28_35_33/0.9),inset_0_1px_0_rgb(255_255_255/0.07)]', className)}>
+      {title && (
+        <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 pt-4">
+          <div className="min-w-0">
+            <h2 className="text-[15.5px] leading-tight font-semibold">{title}</h2>
+            {note && <p className="mt-1 max-w-[68ch] text-[12.5px] leading-snug text-[#9aa69f]">{note}</p>}
+          </div>
+          {action}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+function Toggle<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: [T, string][]; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex rounded-[6px] bg-white/[0.08] p-0.5">
+      {options.map(([v, l]) => (
+        <button key={v} role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={clsx('h-8 rounded-[5px] px-3 text-[12px] font-semibold transition-colors', value === v ? 'bg-[#f3f4ee] text-[#1c2321]' : 'text-[#c5cdc8] hover:text-white')}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function CommandPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [brushes, setBrushes] = useState<Brushes>({});
+  const [metric, setMetric] = useState<TerrainMetric>('risk');
+  const [view, setView] = useState<TerrainView>('relief');
   const visible = useMemo(() => new Set(BOARD.filter((r) => passes(r, brushes)).map((r) => r.id)), [brushes]);
   const rows = BOARD.filter((r) => visible.has(r.id));
   const sel = BOARD.find((r) => r.id === selected) ?? null;
   const nowH = useShipment((s) => s.nowH);
+  const goTo = useShipment((s) => s.setView);
+  const pick = useShipment((s) => s.selectShipment);
   const schedule = useSchedule();
   const st = milestoneStatuses(schedule, nowH, nowH);
   const brushed = Object.values(brushes).filter(Boolean).length;
+  const risky = rows.filter((r) => r.risk >= 66).length;
 
   const kpis = [
-    { label: 'Cargo value in view', value: rows.reduce((a, r) => a + r.valueUsd, 0), fmt: (v: number) => `$${(v / 1e6).toFixed(2)}M` },
-    { label: 'Shipments at high risk', value: rows.filter((r) => r.risk >= 66).length, fmt: (v: number) => `${Math.round(v)} of ${rows.length}` },
-    { label: 'Demurrage exposure', value: rows.reduce((a, r) => a + r.exposureUsd, 0), fmt: (v: number) => `$${Math.round(v).toLocaleString('en-US')}/day` },
-    { label: 'CO2e in transit', value: rows.reduce((a, r) => a + r.co2T, 0), fmt: (v: number) => `${v.toFixed(1)} t` },
+    { label: 'Cargo value in view', value: usdIn(rows.reduce((a, r) => a + r.valueUsd, 0)), fmt: (v: number) => formatCompact(v) },
+    { label: 'At high risk', value: risky, fmt: (v: number) => `${Math.round(v)} of ${rows.length}` },
+    { label: 'Demurrage exposure per day', value: usdIn(rows.reduce((a, r) => a + r.exposureUsd, 0)), fmt: (v: number) => formatCompact(v) },
+    { label: 'CO₂e in transit', value: rows.reduce((a, r) => a + r.co2T, 0), fmt: (v: number) => `${v.toFixed(1)} t` },
   ];
 
-  const flows: Flow[] = ESCROW.map((e) => ({
-    label: e.party,
-    sub: `${e.amount} ${e.triggerLabel}`,
-    usd: moneyToUsd(e.amount),
-    state: (() => {
-      const s = escrowStatus(st[e.trigger]);
-      return s === 'released' ? 'released' : s === 'blocked' ? 'blocked' : 'locked';
-    })(),
-  }));
+  const released = ESCROW.map((e) => escrowStatus(st[e.trigger])).join();
+  const flows = useMemo<Flow[]>(
+    () =>
+      ESCROW.map((e, i) => {
+        const s = released.split(',')[i];
+        return { label: e.party, ...parseMoney(e.amount), usd: moneyToUsd(e.amount), proof: PROOF[e.id], state: s === 'released' ? 'released' : s === 'blocked' ? 'blocked' : 'locked' };
+      }),
+    [released],
+  );
 
-  const forwarders = PROVIDERS.filter((p) => p.category === 'forwarder').slice(0, 3);
-  const maxResp = Math.max(...forwarders.map((p) => p.responseHrs));
-  const series = forwarders.map((p, i) => ({
-    name: p.name,
-    color: ['#2747B8', '#1F7A47', '#9A6206'][i],
-    values: [p.onTimePct / 100, p.rating / 5, 1 - p.responseHrs / (maxResp * 1.3), Math.min(1, p.serves.length / 8), 1 - (p.price.low - 1500) / 3000, p.badges.length / 3].map((v) => Math.max(0.12, Math.min(1, v))),
-  }));
+  const fw = PROVIDERS.filter((p) => p.category === 'forwarder').slice(0, 3);
 
   return (
-    <DashPage view="command" subtitle="Every shipment on one board. Orbit the 14-day risk terrain, brush the six dimensions to find the ones that need you, and follow the money as proofs release it.">
-      <div className="grid grid-cols-4 gap-px overflow-hidden rounded-[8px] bg-[var(--color-hairline)] shadow-[0_0_0_1px_var(--color-hairline)] max-lg:grid-cols-2">
-        {kpis.map((k) => (
-          <div key={k.label} className="bg-[var(--plate)] px-5 py-4">
-            <div className="engraved !text-[10px]">{k.label}</div>
-            <div className="plate-title mt-1.5 text-[28px] text-ink max-md:text-[22px]">
-              <Count value={k.value} fmt={k.fmt} />
+    <DashPage view="command" subtitle="Every shipment on one board: where delay is building over the next 14 days, what it would cost, and which payments are waiting on proof.">
+      <Face>
+        <dl className="grid grid-cols-4 gap-px bg-white/[0.08] max-lg:grid-cols-2">
+          {kpis.map((k) => (
+            <div key={k.label} className="bg-[#101513] px-5 py-3.5">
+              <dt className="text-[12px] text-[#9aa69f]">{k.label}</dt>
+              <dd className="mt-0.5 text-[22px] leading-tight font-semibold">
+                <Count value={k.value} fmt={k.fmt} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid grid-cols-[minmax(0,1fr)_330px] border-t border-white/[0.08] max-xl:grid-cols-1">
+          <div className="relative min-w-0">
+            <div className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-start justify-between gap-3 bg-gradient-to-b from-[#0c100f] via-[#0c100f]/70 to-transparent px-5 pt-4 pb-8">
+              <div>
+                <h2 className="text-[15.5px] leading-tight font-semibold">Next 14 days</h2>
+                <p className="mt-1 text-[12.5px] text-[#9aa69f]">{metric === 'risk' ? 'Height is the chance of missing the promised date.' : 'Height is demurrage per day, weighted by the chance of delay.'}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Toggle label="Measure" value={metric} onChange={setMetric} options={[['risk', 'Delay risk'], ['cost', 'Likely cost']]} />
+                <Toggle label="Camera" value={view} onChange={setView} options={[['relief', 'Relief'], ['plan', 'From above']]} />
+              </div>
+            </div>
+            <Suspense fallback={<div className="grid h-[560px] place-items-center text-[13px] text-white/55">Building the board…</div>}>
+              <LaneTerrain selected={selected} onSelect={setSelected} visible={visible} height={560} metric={metric} view={view} />
+            </Suspense>
+            <div className="pointer-events-none absolute right-5 bottom-4 left-5 text-[11.5px] text-[#b4beb8]">
+              <RiskKey />
             </div>
           </div>
-        ))}
-      </div>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 max-xl:grid-cols-1">
-        <Plate title="Risk terrain · next 14 days" meta={`${BOARD.length} shipments × 14 days. Height and colour are the chance of missing the promised date.`} pad={false}>
-          <div className="p-3">
-            <Suspense fallback={<div className="grid h-[440px] place-items-center rounded-[6px] bg-[#161c1a] text-[12px] text-white/50">Loading the terrain…</div>}>
-              <LaneTerrain selected={selected} onSelect={setSelected} visible={visible} />
-            </Suspense>
-          </div>
-        </Plate>
-
-        <Plate title={sel ? 'Selected shipment' : 'Board'} meta={sel ? sel.lane : 'Sorted by today’s risk. Click a row, a bar or a line.'} action={sel && <button onClick={() => setSelected(null)} aria-label="Clear selection" className="text-muted hover:text-ink"><X size={16} /></button>} pad={false}>
-          <AnimatePresence mode="wait" initial={false}>
-            {sel ? (
-              <motion.div key={sel.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="num text-[15px] font-semibold text-ink">{sel.id}</span>
-                  <span className="stamp" data-tone={sel.risk >= 66 ? 'red' : sel.risk >= 40 ? 'amber' : 'green'}>{sel.risk >= 66 ? 'At risk' : sel.risk >= 40 ? 'Watch' : 'On plan'}</span>
-                </div>
-                <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[6px] bg-[var(--color-hairline)]">
-                  {DIMENSIONS.map((d) => (
-                    <div key={d.key} className="bg-[var(--hud-raised)] px-3 py-2.5">
-                      <dt className="engraved !text-[9.5px]">{d.label}</dt>
-                      <dd className="num mt-0.5 text-[14px] font-semibold text-ink">{d.fmt(sel[d.key])}</dd>
+          <aside className="flex min-h-0 flex-col border-l border-white/[0.08] max-xl:border-t max-xl:border-l-0" aria-label="Board">
+            <AnimatePresence mode="wait" initial={false}>
+              {sel ? (
+                <motion.div key={sel.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="flex flex-1 flex-col p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-[16px] leading-tight font-semibold">{sel.lane}</h3>
+                      <div className="num mt-1 text-[12px] text-[#9aa69f]">{sel.id}</div>
                     </div>
-                  ))}
-                </dl>
-                <div className="engraved mt-5 mb-2 !text-[10px]">Risk outlook</div>
-                <div className="flex h-[70px] items-end gap-1">
-                  {sel.outlook.map((v, i) => (
-                    <motion.div key={i} className="flex-1 rounded-t-[2px]" style={{ background: riskHex(v) }} initial={{ height: 0 }} animate={{ height: `${v}%` }} transition={{ delay: i * 0.03, duration: 0.5 }} title={`Day +${i}: ${v}%`} />
-                  ))}
-                </div>
-                <div className="num mt-1 flex justify-between text-[10.5px] text-subtle"><span>today</span><span>+13 d</span></div>
-                {sel.flagship && <p className="mt-4 text-[12.5px] text-muted">The flagship: {SHIPMENT.cargo.toLowerCase()}, {SHIPMENT.vessel}.</p>}
-              </motion.div>
-            ) : (
-              <motion.ol key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="scroll-quiet max-h-[470px] divide-y divide-[var(--color-hairline)] overflow-y-auto">
-                {[...rows].sort((a, b) => b.risk - a.risk).map((r) => (
-                  <li key={r.id}>
-                    <button onClick={() => setSelected(r.id)} className="flex w-full items-center gap-3 px-5 py-2.5 text-left hover:bg-white/50">
-                      <LampDot state={r.risk >= 66 ? 'red' : r.risk >= 40 ? 'amber' : 'green'} blink={r.risk >= 66} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-semibold text-ink">{r.lane}</span>
-                        <span className="num block text-[11px] text-subtle">{r.id} · {r.mode}</span>
-                      </span>
-                      <span className="num w-10 text-right text-[13px] font-semibold" style={{ color: riskHex(r.risk) === '#2FA866' ? 'var(--color-emerald)' : riskHex(r.risk) === '#E7A51C' ? 'var(--color-amber)' : 'var(--color-crimson)' }}>{r.risk}%</span>
+                    <button onClick={() => setSelected(null)} aria-label="Back to the full board" className="grid h-8 w-8 place-items-center rounded-[5px] text-[#9aa69f] hover:bg-white/10 hover:text-white">
+                      <X size={16} />
                     </button>
-                  </li>
-                ))}
-                {rows.length === 0 && <li className="px-5 py-8 text-center text-[13px] text-muted">No shipment matches the brushes.</li>}
-              </motion.ol>
-            )}
-          </AnimatePresence>
-        </Plate>
-      </div>
+                  </div>
+                  <dl className="mt-4">
+                    {DIMENSIONS.map((d) => (
+                      <div key={d.key} className="flex items-baseline justify-between border-b border-white/[0.08] py-2 text-[13px]">
+                        <dt className="text-[#9aa69f]">{d.label}</dt>
+                        <dd className="num font-semibold">{d.fmt(sel[d.key])}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <Outlook values={sel.outlook} rate={sel.exposureUsd} />
+                  <button
+                    onClick={() => {
+                      if (SHIPMENT_IDS.includes(sel.id as ShipmentId)) pick(sel.id as ShipmentId);
+                      goTo('shipments');
+                    }}
+                    className="mt-auto flex h-10 items-center justify-center gap-2 rounded-[5px] bg-[#f3f4ee] text-[13px] font-semibold text-[#1c2321] hover:bg-white"
+                  >
+                    Open in shipments <ArrowRight size={15} />
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.ol key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="scroll-quiet max-h-[560px] flex-1 overflow-y-auto py-1.5">
+                  {[...rows].sort((a, b) => b.risk - a.risk).map((r) => (
+                    <li key={r.id}>
+                      <button onClick={() => setSelected(r.id)} className="grid w-full grid-cols-[minmax(0,1fr)_44px] items-center gap-x-3 px-5 py-[7px] text-left hover:bg-white/[0.06]">
+                        <span className="truncate text-[13px] font-medium">{r.lane}</span>
+                        <span className="num text-right text-[13px] font-semibold">{r.risk}%</span>
+                        <span className="col-span-2 mt-1 h-[3px] overflow-hidden rounded-full bg-white/[0.09]">
+                          <motion.span className="block h-full rounded-full" style={{ background: riskHex(r.risk) }} initial={{ width: 0 }} animate={{ width: `${r.risk}%` }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }} />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                  {rows.length === 0 && <li className="px-5 py-10 text-center text-[13px] text-[#9aa69f]">No shipment fits every range. Clear a range below to see more.</li>}
+                </motion.ol>
+              )}
+            </AnimatePresence>
+          </aside>
+        </div>
+      </Face>
 
-      <Plate
+      <Face
         className="mt-5"
-        title="Six dimensions, every shipment"
-        meta="Drag along an axis to keep a range; combine brushes across axes. Click an axis without dragging to clear it."
+        title="What the risky ones have in common"
+        note="Drag along any axis to keep a range. The board above and the curves here follow."
         action={
           brushed > 0 && (
-            <button onClick={() => setBrushes({})} className="key-btn !h-8 !text-[12px]">
-              <Crosshair size={13} /> Clear {brushed} brush{brushed === 1 ? '' : 'es'} · {rows.length} shown
+            <button onClick={() => setBrushes({})} className="flex h-9 items-center gap-2 rounded-[5px] bg-[#f3f4ee] px-3 text-[12.5px] font-semibold text-[#1c2321] hover:bg-white">
+              <Crosshair size={14} /> Clear {brushed} range{brushed === 1 ? '' : 's'}, {rows.length} shown
             </button>
           )
         }
       >
-        <div className="overflow-x-auto">
-          <div className="min-w-[720px]">
+        <div className="scroll-quiet overflow-x-auto px-5 pt-3 pb-4">
+          <div className="min-w-[780px]">
             <ParallelCoords brushes={brushes} onBrush={setBrushes} selected={selected} onSelect={setSelected} />
           </div>
         </div>
-      </Plate>
+      </Face>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 max-lg:grid-cols-1">
-        <Plate title="Where the money waits" meta="Buyer’s LC through escrow to each party. Proof releases each band.">
-          <MoneySankey total={SHIPMENT.invoiceValueUsd} flows={flows} />
-        </Plate>
-        <Plate title="Forwarder scorecard" meta="Hover a name to isolate it. Demo network figures.">
-          <Radar axes={['On time', 'Rating', 'Reply speed', 'Coverage', 'Price', 'Credentials']} series={series} />
-        </Plate>
-        <Plate title="Live log" meta="Every connector and party, newest first." className={clsx('col-span-2 max-lg:col-span-1')}>
-          <div className="[&_h3]:hidden [&_ol]:!rounded-[6px] [&_ol]:!bg-[var(--hud-raised)]">
-            <Feed />
+      <div className="mt-5 grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-5 max-xl:grid-cols-1">
+        <Face title="Money waiting on proof" note={`Payouts on ${SHIPMENT.id}. Band width follows value on a log scale.`}>
+          <div className="px-5 pt-2 pb-4">
+            <MoneySankey flows={flows} />
           </div>
-        </Plate>
+        </Face>
+        <Face title="Three forwarders, measure by measure" note="Right is always better. Point at a name to read its figures. Demo network.">
+          <div className="px-5 pt-4 pb-6">
+            <Scorecard
+              names={fw.map((p) => p.name)}
+              measures={[
+                { label: 'On time', better: 'last 90 days', min: 80, max: 100, fmt: (v) => `${v}%`, values: fw.map((p) => p.onTimePct) },
+                { label: 'Rating', better: 'out of 5', min: 3.5, max: 5, fmt: (v) => v.toFixed(1), values: fw.map((p) => p.rating) },
+                { label: 'First reply', better: 'sooner is better', min: 1, max: 8, lowIsGood: true, fmt: (v) => `${v} h`, values: fw.map((p) => p.responseHrs) },
+                { label: 'Price from', better: 'per container', min: Math.min(...fw.map((p) => p.price.low)) * 0.85, max: Math.max(...fw.map((p) => p.price.low)) * 1.1, lowIsGood: true, fmt: (v) => showUsd(v, 'USD'), values: fw.map((p) => p.price.low) },
+                { label: 'Transit', better: 'days, port to port', min: 18, max: 34, lowIsGood: true, fmt: (v) => `${v} d`, values: fw.map((p) => p.transitDays ?? 28) },
+              ]}
+            />
+          </div>
+        </Face>
       </div>
+
+      <Plate className="mt-5" title="Live log" meta="Every connector and party, newest first.">
+        <div className="[&_h3]:hidden [&_ol]:!rounded-[6px] [&_ol]:!bg-[var(--hud-raised)]">
+          <Feed />
+        </div>
+      </Plate>
+      <p className="mt-4 flex items-center gap-2 text-[12px] text-subtle">
+        <LampDot state="off" /> Every figure on this page is synthetic demo data.
+      </p>
     </DashPage>
+  );
+}
+
+const PROOF: Record<string, string> = { transporter: 'Gate-in photo', broker: 'Let Export Order', forwarder: 'Shipped on board', exporter: 'e-BL presented' };
+
+/** One shipment's fortnight: the risk line with a crosshair that reads risk and cost. */
+function Outlook({ values, rate }: { values: number[]; rate: number }) {
+  const [at, setAt] = useState<number | null>(null);
+  const W = 290;
+  const H = 104;
+  const x = (i: number) => 6 + (i / (values.length - 1)) * (W - 12);
+  const y = (v: number) => 8 + (1 - v / 100) * (H - 16);
+  const d = values.map((v, i) => (i ? `C${x(i - 0.5)},${y(values[i - 1])} ${x(i - 0.5)},${y(v)} ${x(i)},${y(v)}` : `M${x(0)},${y(v)}`)).join('');
+  const i = at ?? values.indexOf(Math.max(...values));
+  return (
+    <div className="mt-4 mb-5">
+      <div className="flex justify-between text-[12px]">
+        <span className="text-[#9aa69f]">{at === null ? 'Peak' : ''} {i === 0 ? 'Today' : `Day ${i}`}</span>
+        <span className="num font-semibold">
+          {values[i]}% <span className="font-normal text-[#9aa69f]">{showUsd((values[i] / 100) * rate)}/day</span>
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-1.5 block w-full touch-none"
+        role="img"
+        aria-label={`Risk over 14 days, from ${values[0]}% today to ${values[values.length - 1]}%`}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt(Math.max(0, Math.min(values.length - 1, Math.round((((e.clientX - r.left) / r.width) * W - 6) / ((W - 12) / (values.length - 1))))));
+        }}
+        onPointerLeave={() => setAt(null)}
+      >
+        <defs>
+          <linearGradient id="ol" x1="0" x2="0" y1={y(100)} y2={y(0)} gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#D63A2F" />
+            <stop offset="0.34" stopColor="#D63A2F" />
+            <stop offset="0.36" stopColor="#E7A51C" />
+            <stop offset="0.6" stopColor="#E7A51C" />
+            <stop offset="0.62" stopColor="#2FA866" />
+            <stop offset="1" stopColor="#2FA866" />
+          </linearGradient>
+        </defs>
+        {[40, 66].map((v) => (
+          <line key={v} x1={0} x2={W} y1={y(v)} y2={y(v)} stroke="rgb(255 255 255 / 0.12)" />
+        ))}
+        <path d={`${d}L${x(13)},${H - 8}L${x(0)},${H - 8}Z`} fill="url(#ol)" opacity={0.12} />
+        <path d={d} fill="none" stroke="url(#ol)" strokeWidth={2.5} strokeLinecap="round" />
+        <line x1={x(i)} x2={x(i)} y1={6} y2={H - 8} stroke="rgb(255 255 255 / 0.35)" />
+        <circle cx={x(i)} cy={y(values[i])} r={5} fill={riskHex(values[i])} stroke="#101513" strokeWidth={2} />
+      </svg>
+    </div>
   );
 }

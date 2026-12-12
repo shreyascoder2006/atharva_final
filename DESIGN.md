@@ -34,7 +34,7 @@ Every seat sees the same panel. Only the lamps that belong to a seat turn cobalt
 
 ## Components
 
-All components live in `src/index.css` and `src/components/panel/*`.
+Shared components live in `src/index.css` and `src/components/panel/*`.
 
 - **Plate** (`Plate`, `.glass`): an enamel plate with a hairline header and an engraved title. Screws appear only on the signature route panel.
 - **Lamp** (`.lamp[data-lamp]`, `LampDot`): green, amber, red, lever or off, with a stepped blink (not a soft pulse) for "needs you".
@@ -42,12 +42,14 @@ All components live in `src/index.css` and `src/components/panel/*`.
 - **Key button** (`.key-btn`): a light secondary key.
 - **Stamp** (`.stamp[data-tone]`): a rotated rubber stamp, used for final states such as VERIFIED, RELEASED, AWARDED, LOCKED and VOID.
 - **Well / Field** (`.well`, `.field`): sunken areas and inputs.
-- **RoutePanel**: the signature SVG schematic.
-  - Five stations and four labelled track sections.
+- **RoutePanel**: the signature 3D scale model (`components/stage/*`), with `RouteStrip` as the flat fallback.
+  - Five stations and four track sections on one baseboard.
   - The track behind the box is lit green, and a disruption is shown red.
-  - Lamp columns sit under each station.
+  - Station lamps are set into the edge of the baseboard.
   - The box carries the container number.
   - It is derived from the same `Schedule` that drives the globe.
+- **Sheet** (`documents/Sheet`): a paper document on a dark light table (`.light-table`). Anything that is a paper in real life is drawn as one.
+- **Money**: show a payment in its own currency and totals in rupees, always through `lib/money.ts`.
 - **SeatBadge**: initials struck into a coloured plate, one per seat.
 
 ## Layout
@@ -59,6 +61,18 @@ All components live in `src/index.css` and `src/components/panel/*`.
   - three columns: *Your lever* (alerts, the lever, other actions, KPIs, an escrow stamp), *Assigned to you*, then *Requests* plus the *Live log*.
 - **The driver's desk** is the magic-link phone screen. On phones it is the page itself, not a phone inside a phone.
 - **The globe** ("Outside view") stays as the night view through the panel's window.
+
+## Charts
+
+- Light ground: `#2747B8`, `#B8690B`, `#1E8A63`, `#8E4FB0`, in that order. Dark ground: `#6A8BF5`, `#C77A1F`, `#21A07A`, `#A56BD6`. Both sets were checked for colour-blind separation and contrast.
+- One vertical axis per chart. Text uses ink colours, never the series colour. Every chart reads out its figures on hover.
+- Lamp colours mean state (on plan, watch, at risk) and are never used as a series colour.
+
+## 3D
+
+- Models are built from real parts at consistent scale. Paint, steel, rubber and glass are separate finishes.
+- One light direction per scene. The shipment's own container is always the one in bright cobalt.
+- A 3D view must answer a question (where is it, what is late, what is ahead). If a flat view answers it better, use the flat view.
 
 ## Motion
 
@@ -85,11 +99,10 @@ Do not use:
 
 ## Landing and command center
 
-- **Landing:** this surface persuades. It opens on a night run: the route as a signal-box model on graphite, where lamps are the only light. Scroll is the throttle. Each chapter moves the box to the next station, swings the camera to the party who acts, and turns its lamp from blue to green; a ledger counts the escrow released. After the run, the page turns to enamel daylight.
-  - Stations are plinths with lamps; the single cobalt object is the shipment container.
-  - Packets travel on dashed curves from every station to one floating record slab.
-  - Under reduced motion, packets and blinking stop and the camera cuts between shots instead of easing.
-  - Sections follow one argument: the problem (a mesh you can collapse into a hub), the five seats, the product as a sticky tour with live mini-demos, the command center teaser, then the principles.
+- **Landing:** this surface persuades. It opens on a night run: the route as a scale model on black. Scroll is the throttle. Each chapter moves the box to the next station, swings the camera to the party who acts, and lights its lamps; a counter shows what has been paid out. After the run, the page turns to enamel daylight.
+  - It is the route panel's own scale model, lit for night. The shipment container is the only cobalt object.
+  - Chapter copy sits directly on the scene over a dark falloff, never on a floating card. The scrubber along the bottom shows and sets the position.
+  - Sections follow one argument: the problem (a mesh you can collapse into a hub), the five seats, the product as a sticky tour with live mini-demos, the command center teaser, then the principles as a plain list.
 - **Command center:** this surface is for operating. It is the one dark well in the enamel world (`#161c1a`), as a signal box's diagram board would be.
   - Lamp colours keep their meanings on the dark ground and bloom only when selected or at risk.
   - Charts share one selection.

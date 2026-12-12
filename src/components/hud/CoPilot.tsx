@@ -3,25 +3,26 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, Loader2, Sparkles, TriangleAlert } from 'lucide-react';
 
 import { DISRUPTIONS, type RecoveryOption } from '@/data/shipment';
-import { formatDelta, formatKg, formatUsd } from '@/lib/format';
+import { formatDelta, formatKg } from '@/lib/format';
+import { showUsd, type Currency } from '@/lib/money';
 import { PALETTE, type Tone } from '@/lib/palette';
 import { buildSchedule } from '@/lib/schedule';
 import { demurrageUsd, inputsOf, inputsWithRecovery, planOf, useShipment, type ActiveDisruption } from '@/store/shipment';
 import { toneText } from './tone';
 
 /** Ticks straight from the clock with requestAnimationFrame, outside React state. */
-function DemurrageCounter({ rate, startedMs }: { rate: number; startedMs: number }) {
+function DemurrageCounter({ rate, currency, startedMs }: { rate: number; currency: Currency; startedMs: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let raf = 0;
     const loop = () => {
       const usd = demurrageUsd(rate, (performance.now() - startedMs) / 1000);
-      if (ref.current) ref.current.textContent = formatUsd(usd, true);
+      if (ref.current) ref.current.textContent = showUsd(usd, currency, 2);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [rate, startedMs]);
+  }, [rate, currency, startedMs]);
 
   return (
     <div className="relative overflow-hidden rounded-2xl bg-crimson/[0.07] p-3 shadow-[inset_0_0_0_1px_rgb(220_38_38/0.2)]">
@@ -34,10 +35,10 @@ function DemurrageCounter({ rate, startedMs }: { rate: number; startedMs: number
       </div>
       <div className="mt-1 flex items-end justify-between gap-2">
         <span ref={ref} className="num text-[28px] leading-none font-semibold tracking-tight" style={{ color: toneText('crimson') }}>
-          $0.00
+          {showUsd(0, currency, 2)}
         </span>
         <span className="num pb-0.5 text-right text-[12px] font-semibold" style={{ color: toneText('crimson') }}>
-          {formatUsd(rate)}/day
+          {showUsd(rate, currency)}/day
           <span className="block text-[11px] font-medium text-muted">demo clock · 1s = 1h</span>
         </span>
       </div>
@@ -137,7 +138,7 @@ function CoPilotCard({ disruption }: { disruption: ActiveDisruption }) {
         </div>
 
         <div className="mt-2.5">
-          <DemurrageCounter rate={def.ratePerDay} startedMs={disruption.startedMs} />
+          <DemurrageCounter rate={def.ratePerDay} currency={def.currency} startedMs={disruption.startedMs} />
         </div>
       </div>
 
@@ -146,6 +147,7 @@ function CoPilotCard({ disruption }: { disruption: ActiveDisruption }) {
           <OptionCard
             key={e.option.id}
             e={e}
+            currency={def.currency}
             showCutoff={disruption.kind !== 'red_sea'}
             selected={e.option.id === choice}
             onSelect={() => running === null && setChoice(e.option.id)}
@@ -190,7 +192,7 @@ function CoPilotCard({ disruption }: { disruption: ActiveDisruption }) {
   );
 }
 
-function OptionCard({ e, selected, onSelect, showCutoff }: { e: Evaluated; selected: boolean; onSelect: () => void; showCutoff: boolean }) {
+function OptionCard({ e, currency, selected, onSelect, showCutoff }: { e: Evaluated; currency: Currency; selected: boolean; onSelect: () => void; showCutoff: boolean }) {
   const co2Tone: Tone = e.co2Ratio > 2 ? 'crimson' : e.co2Ratio > 1.03 ? 'amber' : 'slate';
   const co2Label =
     e.co2Ratio > 2 ? `×${e.co2Ratio.toFixed(1)}` : Math.abs(e.co2DeltaKg) < 1 ? '±0' : `${e.co2DeltaKg > 0 ? '+' : '−'}${formatKg(Math.abs(e.co2DeltaKg))}`;
@@ -234,7 +236,7 @@ function OptionCard({ e, selected, onSelect, showCutoff }: { e: Evaluated; selec
         </div>
         <div>
           <dt className="font-sans text-[11px] text-muted">Cost</dt>
-          <dd className="font-semibold text-ink">${e.option.costUsd.toLocaleString()}</dd>
+          <dd className="font-semibold text-ink">{showUsd(e.option.costUsd, currency)}</dd>
         </div>
         <div>
           <dt className="font-sans text-[11px] text-muted">CO₂e</dt>

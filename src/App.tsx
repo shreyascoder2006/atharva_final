@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Minimize2 } from 'lucide-react';
 
 import { GlobeScene } from '@/components/globe/GlobeScene';
+import { earthReady, onEarthMaps } from '@/components/globe/earthTextures';
 import { PerfReadout } from '@/components/globe/PerfProbe';
 import { PERF } from '@/components/globe/perfFlag';
 import { globeShadow } from '@/components/globe/shadowRef';
@@ -10,6 +11,7 @@ import { CommandBar } from '@/components/hud/CommandBar';
 import { LensControl } from '@/components/hud/LensControl';
 import { Timeline } from '@/components/hud/Timeline';
 import { Toasts } from '@/components/hud/Toasts';
+import { WatchPanel } from '@/components/hud/WatchPanel';
 import { WorkspacePanel } from '@/components/hud/WorkspacePanel';
 import { GlobeOverlay } from '@/components/overlay/GlobeOverlay';
 import { DriverPhone } from '@/components/phone/DriverPhone';
@@ -398,6 +400,8 @@ function ControlTower({ active }: { active: boolean }) {
         <div className="absolute z-30" style={{ top: GAP, left: layout.rail + GAP, right: GAP }}>
           <CommandBar switcherOpen={switcherOpen} onSwitcher={setSwitcher} />
         </div>
+        <GlobeLoading />
+        <WatchPanel />
         <LensControl />
         <WorkspacePanel />
         <Timeline />
@@ -407,6 +411,24 @@ function ControlTower({ active }: { active: boolean }) {
 
       {!focusMode && <DriverPhone />}
     </div>
+  );
+}
+
+/** Until the first surface map lands there is only black space: say what is coming. */
+function GlobeLoading() {
+  const ready = useSyncExternalStore(onEarthMaps, earthReady, () => true);
+  const { free } = useHudLayout();
+  return (
+    <AnimatePresence>
+      {!ready && STAGE === 'dark' && (
+        <motion.div exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="absolute inset-y-0 grid place-items-center" style={{ left: free.left, width: free.right - free.left }} role="status">
+          <div className="text-center text-[13px] text-white/70">
+            <div className="mx-auto mb-5 h-[46vh] w-[46vh] animate-pulse rounded-full bg-[radial-gradient(circle_at_35%_30%,#1d3a5c,#0a1626_60%,#050a14)] shadow-[0_0_60px_-10px_rgb(90_150_255/0.35)]" />
+            Loading satellite imagery…
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

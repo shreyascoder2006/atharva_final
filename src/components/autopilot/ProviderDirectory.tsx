@@ -17,8 +17,8 @@ import { useAutopilot, type OutboundRequest } from '@/autopilot/store';
 import { T } from '@/autopilot/targets';
 import type { OnCarriageMode, ProviderCategory } from '@/autopilot/types';
 import { Segmented } from '@/components/dash/kit';
-import { CAPABILITY_LABEL, CATEGORY_LABEL, PROVIDERS, type Capability, type Provider } from '@/data/providers';
-import { formatUsd } from '@/lib/format';
+import { CAPABILITY_LABEL, CATEGORY_LABEL, PROVIDERS, providerCurrency, type Capability, type Provider } from '@/data/providers';
+import { showUsd } from '@/lib/money';
 import { primaryBtn, TargetButton, TargetInput } from './fields';
 
 export function ProviderDirectory({ category }: { category: ProviderCategory }) {
@@ -180,7 +180,7 @@ function ProviderCard({ m, picked, units, request, onToggle }: { m: Match; picke
 
       <div className="mt-auto flex items-center gap-2 pt-3">
         <span className="num text-[11px] text-subtle">
-          {formatUsd(p.price.low)}–{formatUsd(p.price.high)} / {p.price.per} · demo
+          {showUsd(p.price.low, providerCurrency(p))}–{showUsd(p.price.high, providerCurrency(p))} / {p.price.per} · demo
         </span>
         {st && (
           <span className={clsx('ml-auto inline-flex h-6 items-center gap-1 rounded-full px-2 text-[10.5px] font-semibold', st.cls)} title={request.simulated ? 'Simulated partner response' : undefined}>

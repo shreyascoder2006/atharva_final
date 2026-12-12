@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CameraControls, CameraControlsImpl } from '@react-three/drei';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 
 import { FLEET, type Zone } from '@/data/fleet';
 import { latLonToVector3 } from '@/lib/geo';
 import { useShipment } from '@/store/shipment';
+import { useCameraMode } from './cameraMode';
 import { frame } from './frame';
 
 const { ACTION } = CameraControlsImpl;
@@ -21,6 +22,16 @@ type Pose = Pick<Zone, 'cam' | 'camR' | 'target'>;
 
 const INTRO: Pose = { cam: [14, 62], camR: 4.6, target: null };
 const tmpTarget = new Vector3();
+const tmpPos = new Vector3();
+const tmpTurn = new Quaternion();
+
+/** Where the camera hangs relative to a surface point: `dist` out, `tilt` degrees off vertical, to the south. */
+function hang(target: Vector3, dist: number, tiltDeg: number): Vector3 {
+  const n = target.clone().normalize();
+  const north = new Vector3(0, 1, 0).sub(n.clone().multiplyScalar(n.y)).normalize();
+  const t = (tiltDeg * Math.PI) / 180;
+  return target.clone().addScaledVector(n, dist * Math.cos(t)).addScaledVector(north, -dist * Math.sin(t));
+}
 
 /**
  * How close the camera may get. Orbiting the planet's centre it can come down to about
@@ -62,6 +73,9 @@ export function CameraRig() {
   const nonce = useShipment((s) => s.flightNonce);
   const twin = useShipment((s) => s.twin);
   const focus = useShipment((s) => s.focus);
+  const modeNonce = useCameraMode((s) => s.nonce);
+  /** Chase and overhead: the camera rides along with the box once the flight lands. */
+  const following = useRef(false);
 
   const fly = (pos: Vector3, target: Vector3, surface: boolean, onDone?: () => void, minDuration = 1.5) => {
     const c = controlsRef.current;
@@ -156,8 +170,26 @@ export function CameraRig() {
     // yard, for 0519 the Bengaluru air cargo terminal.
     const z = FLEET[selected].zones[role];
     const { pos, target } = zonePose(z);
+    following.current = false;
+    if (useCameraMode.getState().mode !== 'corridor') useCameraMode.setState({ mode: 'corridor', at: null });
     fly(pos, target, z.target !== null, undefined, nonce === 0 ? 2.2 : 1.5);
   }, [role, nonce, selected]);
+
+  // The watch panel's camera buttons.
+  useEffect(() => {
+    if (modeNonce === 0 || useShipment.getState().twin !== 'closed') return;
+    const { mode, at } = useCameraMode.getState();
+    following.current = false;
+    if (mode === 'corridor') {
+      const { pos, target } = zonePose({ ...FLEET[useShipment.getState().selected].zones.forwarder, target: null });
+      fly(pos, target, false);
+      return;
+    }
+    const target = mode === 'place' && at ? latLonToVector3(at.lat, at.lon, 1) : frame.position.clone().normalize();
+    const pos = mode === 'overhead' ? hang(target, 0.42, 1.5) : mode === 'chase' ? hang(target, 0.3, 60) : hang(target, 0.36, 46);
+    fly(pos, target, true, undefined, 1.2);
+    if (mode !== 'place') following.current = true;
+  }, [modeNonce]);
 
   // Watch-list shipment tracked from the Shipments dashboard -> fly to its corridor.
   useEffect(() => {
@@ -220,6 +252,25 @@ export function CameraRig() {
         f.onDone?.();
       }
       return;
+    }
+
+    // Riding along: turn the whole rig about the planet's centre by however far the box has
+    // moved, so the user's own orbit and zoom are kept.
+    if (following.current) {
+      c.getTarget(tmpTarget);
+      const n0 = tmpTarget.clone().normalize();
+      const n1 = frame.position.clone().normalize();
+      const a = n0.angleTo(n1);
+      if (a > 1e-6) {
+        tmpTurn.setFromUnitVectors(n0, n1);
+        c.getPosition(tmpPos).applyQuaternion(tmpTurn);
+        tmpTarget.applyQuaternion(tmpTurn);
+        c.minAzimuthAngle = -Infinity;
+        c.maxAzimuthAngle = Infinity;
+        c.minPolarAngle = 0.02;
+        c.maxPolarAngle = Math.PI - 0.02;
+        c.setLookAt(tmpPos.x, tmpPos.y, tmpPos.z, tmpTarget.x, tmpTarget.y, tmpTarget.z, false);
+      }
     }
 
     // Sensitivity follows altitude. Orbiting the centre, a drag or a wheel notch scales

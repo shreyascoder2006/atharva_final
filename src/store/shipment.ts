@@ -27,7 +27,8 @@ import {
   type UlipId,
 } from '@/data/shipment';
 import { buildAirSchedule, buildSuratSchedule, type HoldState } from '@/lib/fleet';
-import { ANCHOR_MS, formatDelta, formatDuration, formatStamp, formatUsd } from '@/lib/format';
+import { showUsd } from '@/lib/money';
+import { ANCHOR_MS, formatDelta, formatDuration, formatStamp } from '@/lib/format';
 import { sha256Hex } from '@/lib/hash';
 import type { LatLon } from '@/lib/geo';
 import { viewFromPath, type ViewId } from '@/lib/routes';
@@ -925,7 +926,7 @@ export const useShipment = create<ShipmentState>((set, get) => {
       if (kind === 'highway_delay') get().pushUlip('fastag', 'FASTag gap · Khalapur plaza · 42 min no read');
       if (kind === 'customs_hold') get().pushUlip('icegate', 'RMS: examination order · HS query on SB 4471823');
       feed(kind === 'customs_hold' ? 'icegate' : kind === 'highway_delay' ? 'fastag' : 'forwarder', `${def.title} · ${def.where}`, 'crimson');
-      say('shp-0482', 'ai', `${def.title}: ${def.where}. Demurrage exposure is accruing at $${def.ratePerDay.toLocaleString('en-US')}/day. The Co-Pilot has two recovery options ready.`, {
+      say('shp-0482', 'ai', `${def.title}: ${def.where}. Demurrage exposure is accruing at ${showUsd(def.ratePerDay, def.currency)}/day. The Co-Pilot has two recovery options ready.`, {
         chips: [{ kind: 'alert', label: def.short, tone: 'crimson' }],
       });
       if (kind === 'customs_hold')
@@ -967,14 +968,14 @@ export const useShipment = create<ShipmentState>((set, get) => {
       say('shp-0482', 'ai', `Recovery executed: ${option.title}. The new ETA went to all four parties.`, {
         chips: [
           { kind: 'eta', label: `ETA ${formatStamp(after.deliveredH, 'Europe/Berlin')} CET · ${formatDelta(etaDeltaH)}`, tone: 'cobalt' },
-          { kind: 'escrow', label: `Exposure capped at ${formatUsd(accrued)}`, tone: 'amber' },
+          { kind: 'escrow', label: `Exposure capped at ${showUsd(accrued, def.currency)}`, tone: 'amber' },
         ],
       });
       get().pushToast(
         {
           tone: 'cobalt',
           title: `New ETA broadcast · ${formatStamp(after.deliveredH, 'Europe/Berlin')} CET`,
-          body: `${option.title} · ${formatDelta(etaDeltaH)} vs plan · ${formatUsd(option.costUsd)} · exposure capped at ${formatUsd(accrued)}`,
+          body: `${option.title} · ${formatDelta(etaDeltaH)} vs plan · ${showUsd(option.costUsd, def.currency)} · exposure capped at ${showUsd(accrued, def.currency)}`,
           broadcast: ALL_ROLES,
         },
         7600,

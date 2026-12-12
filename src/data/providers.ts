@@ -8,6 +8,7 @@
  * replace these with real company names or real performance data.
  */
 import type { ProviderCategory } from '@/autopilot/types';
+import type { Currency } from '@/lib/money';
 
 export type Capability =
   | 'container_20ft'
@@ -48,7 +49,7 @@ export interface Provider {
   /** Trucks for a transporter, tonnes for a warehouse, TEU per sailing for a line. */
   capacity: number;
   vehicleNo?: string;
-  /** Indicative demo price band, USD, per `per`. */
+  /** Indicative demo price band, USD base, per `per`. */
   price: { low: number; high: number; per: 'truck' | 'container' | 'shipment' | 'tonne-month' | 'barge' };
   transitDays?: number;
   /** Ocean and barge: g CO2e per tonne-km. */
@@ -57,6 +58,12 @@ export interface Provider {
   customsHrs?: number;
   demurrageRate?: number;
   contact: string;
+}
+
+/** Freight is quoted in dollars everywhere; local services in the provider's own currency. */
+export function providerCurrency(p: Pick<Provider, 'category' | 'country'>): Currency {
+  if (p.category === 'forwarder' || p.category === 'shipping_line') return 'USD';
+  return p.country === 'IN' ? 'INR' : 'EUR';
 }
 
 type P = Omit<Provider, 'category'>;

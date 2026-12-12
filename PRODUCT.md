@@ -23,6 +23,7 @@ One live record that every party writes to, every document is checked against, a
 
 - Demo lane: Chakan (Pune) → JNPT → Suez → Rotterdam → Duisburg, SHP-2611-0482; plus an air shipment (BLR → FRA) and a customs-held shipment (Surat → Mundra → Jebel Ali).
 - Real identifiers: UN/LOCODEs, ISO 6346 container numbers, GLEC emission factors, ULIP connector names (FASTag, VAHAN, ICEGATE, e-Way Bill, Port Gate).
+- Compliance: five gates (factory, customs, loading, arrival, proceeds), each requirement derived from the record and never ticked by hand.
 - Documents: commercial invoice, packing list, shipping instructions, shipping bill, e-Way bill, VGM, e-BL, certificate of origin.
 - Drivers confirm gate-in through a magic link, without installing an app.
 
@@ -52,6 +53,7 @@ One live record that every party writes to, every document is checked against, a
 3. Explainable AI: every verdict shows its evidence, formula and confidence.
 4. Nothing leaves without consent: every outbound request passes an approval gate.
 5. Honest demo: synthetic data is always labelled.
+6. Real currency: an amount is shown in the currency it is paid in, and totals are in rupees.
 
 ## Accessibility & Inclusion
 

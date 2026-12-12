@@ -40,18 +40,19 @@ A link to a page outside the seat lands on its route panel (`SEAT_VIEWS` and `ca
 
 - **Home:** route panel. Lever: *Resolve the mismatch in Document X-Ray*, then *Present the e-BL to the bank*.
 - **Can:**
-  - create RFQs, compare quotes and award;
+  - see every compliance requirement and ask its owner for it;
+  - create RFQs, compare scored quotes and award;
   - assign tasks to any seat;
   - import orders from ERP or CSV;
   - upload and share files;
   - see the command center.
-- **Escrow:** USD 186,420 released when the LC documents are accepted.
+- **Escrow:** $186,420 released when the LC documents are accepted.
 
 ## Freight forwarder
 
 - **Home:** route panel. Lever: *Submit the VGM*, then *Issue the e-BL*.
 - **Inbox:** ocean and air freight requests.
-- **Escrow:** USD 2,140 released when the box is loaded on board.
+- **Escrow:** $2,140 released when the box is loaded on board.
 
 ## Customs broker (CHA)
 

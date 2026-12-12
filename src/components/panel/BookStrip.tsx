@@ -4,6 +4,7 @@ import { Plate } from '@/components/panel/kit';
 import { LampDot, type LampState } from '@/components/panel/RoutePanel';
 import { SAILINGS } from '@/data/books';
 import type { Role } from '@/data/shipment';
+import { formatCompact } from '@/lib/money';
 import { WORK_LABEL } from '@/lib/routes';
 import { useShipment } from '@/store/shipment';
 import { truckIssue, useNow, useWork } from '@/store/work';
@@ -51,7 +52,7 @@ export function BookStrip({ role }: { role: Role }) {
       { label: 'Shipping bills', value: w.filings.length },
       { label: 'Customs queries', value: queries.length, hot: queries.length > 0 },
       { label: 'To file', value: toFile.length, hot: toFile.length > 0 },
-      { label: 'Incentives to claim', value: `₹${(w.filings.reduce((a, f) => a + f.rodtepInr + f.drawbackInr, 0) / 100000).toFixed(1)} L` },
+      { label: 'Incentives to claim', value: formatCompact(w.filings.reduce((a, f) => a + f.rodtepInr + f.drawbackInr, 0)) },
     ];
     items = [
       ...queries.map((f) => ({ lamp: 'red' as LampState, text: `Answer the query on ${f.sbNo} · ${f.client}` })),
@@ -84,7 +85,7 @@ export function BookStrip({ role }: { role: Role }) {
     const linked = w.lcs.find((l) => l.linked)!;
     figures = [
       { label: 'Open LCs', value: open.length },
-      { label: 'LC value open', value: `$${(open.reduce((a, l) => a + l.amountUsd, 0) / 1000).toFixed(0)}k` },
+      { label: 'LC value open', value: formatCompact(open.reduce((a, l) => a + l.amountUsd, 0), 'USD') },
       { label: 'Bookings pending', value: w.bookings.filter((b) => b.client.startsWith('Deccan') && b.stage === 'requested').length },
       { label: 'Trips without a truck', value: w.trips.filter((t) => t.client.startsWith('Deccan') && t.stage === 'unassigned').length },
     ];
