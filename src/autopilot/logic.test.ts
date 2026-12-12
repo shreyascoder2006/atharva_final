@@ -17,6 +17,34 @@ describe('localParser', () => {
   it('produces schema-valid output for every example', () => {
     for (const t of EXAMPLES) expect(ShipmentIntentSchema.safeParse(localParse(t)).success).toBe(true);
   });
+  it('treats a foreign port with no inland place after it as the destination', () => {
+    const i = localParse('Ship 18 tonnes of forged crankshafts from our Pune factory to Hamburg by sea');
+    expect(i.destination).toMatchObject({ name: 'Hamburg', kind: 'port', locode: 'DEHAM' });
+    expect(i.importPort?.locode).toBe('DEHAM');
+    expect(i.missing).not.toContain('destination');
+    expect(i.services).not.toContain('on_carriage');
+  });
+  it('gives every example all three replayed legs offline, so it can start without a key', () => {
+    for (const t of EXAMPLES) {
+      const intent = localParse(t);
+      expect(intent.missing.filter((m) => ['commodity', 'quantity', 'origin', 'destination', 'mainMode'].includes(m)), t).toEqual([]);
+      const s = buildScript(intent, { cargoForm: 'container', containsExplosives: false, incoterm: 'CIF' });
+      const shown = s.steps.flatMap((x) => (x.kind === 'portal' ? [`portal:${x.portal}`] : x.kind === 'connector' ? [`connector:${x.id}`] : x.kind === 'sailings' ? ['sailings'] : []));
+      expect(shown, t).toEqual(['portal:road', 'connector:road_checks', 'portal:customs', 'sailings', 'portal:ocean', 'connector:email']);
+      expect(s.steps.some((x) => x.kind === 'click' && x.target === T.compliance.tally), t).toBe(true);
+    }
+  });
+  it('asks no approval to send to no one, and stores only where the directory has a warehouse', () => {
+    for (const t of EXAMPLES) {
+      const s = buildScript(localParse(t), { cargoForm: 'container', containsExplosives: false, incoterm: 'CIF' });
+      for (const st of s.steps) if (st.kind === 'approve') expect(st.request.recipients.length, `${t} · ${st.gate}`).toBeGreaterThan(0);
+    }
+    expect(buildScript(GOLDEN_INTENT).requests.warehousing?.recipients.map((r) => r.id)).toEqual(['wh-gennevilliers', 'wh-roissy']);
+    // The demo directory has no warehouse near Rotterdam: the replay says so instead of picking a Paris one.
+    const rotterdam = buildScript(localParse(EXAMPLES[2]), { cargoForm: 'container', containsExplosives: false, incoterm: 'CIF' });
+    expect(rotterdam.requests.warehousing).toBeUndefined();
+    expect(rotterdam.steps.some((x) => x.kind === 'narrate' && x.text.startsWith('Secure storage') && x.text.includes('nothing is sent'))).toBe(true);
+  });
   it('reads units: t, tons, tonnes, MT, kg', () => {
     expect(parseQuantity('1000 tons')).toBe(1000);
     expect(parseQuantity('12.5 tonnes')).toBe(12.5);

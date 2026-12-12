@@ -9,7 +9,7 @@ import { extractBooking, loadSailings } from './integrations/clients';
 import { coverCapacity, scoreProvider } from './matching';
 import { registry, type TargetEntry } from './registry';
 import { buildScript, type GateRequest, type Script } from './script';
-import { useAutopilot } from './store';
+import { PACE, useAutopilot } from './store';
 import { SimulatedTransport, type RequestTransport } from './transport';
 
 interface Run {
@@ -36,6 +36,12 @@ function aim(el: HTMLElement) {
   return { x, y: r.top + Math.min(r.height / 2, 28) };
 }
 
+/** How much of the bottom of the screen the panel covers: its bottom sheet on a phone during a run, else nothing. */
+function coveredBelow(): number {
+  const panel = document.querySelector<HTMLElement>('[data-autopilot-panel="sheet"]');
+  return panel ? panel.offsetHeight : 0;
+}
+
 const domEffects: Effects = {
   reducedMotion,
   point(entry: TargetEntry, label: string) {
@@ -44,7 +50,7 @@ const domEffects: Effects = {
     const from = s.cursor.visible ? s.cursor : { x: to.x - 120, y: to.y + 80 };
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
     const ms = Math.round(Math.min(900, Math.max(350, 350 + dist * 0.55)));
-    s.setCursor({ x: to.x, y: to.y, visible: true, label, target: entry.id, moveMs: ms / s.speed });
+    s.setCursor({ x: to.x, y: to.y, visible: true, label, target: entry.id, moveMs: (ms * PACE) / s.speed });
     return ms;
   },
   click() {
@@ -54,10 +60,15 @@ const domEffects: Effects = {
   reveal(el, signal) {
     const r = el.getBoundingClientRect();
     const panel = useAutopilot.getState().chatOpen && window.innerWidth >= 1100 ? 400 : 0;
-    const inView = r.top >= 64 && r.bottom <= window.innerHeight - 64 && r.left >= 0 && r.right <= window.innerWidth - panel;
+    const below = coveredBelow();
+    const inView = r.top >= 64 && r.bottom <= window.innerHeight - 64 - below && r.left >= 0 && r.right <= window.innerWidth - panel;
     if (inView) return Promise.resolve();
     const smooth = !reducedMotion();
+    // Centre it in the part of the screen the panel leaves free (the margin is read when the scroll starts).
+    const margin = el.style.scrollMarginBottom;
+    if (below) el.style.scrollMarginBottom = `${below}px`;
     el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+    el.style.scrollMarginBottom = margin;
     if (!smooth) return Promise.resolve();
     return new Promise((resolve) => {
       const done = () => {

@@ -7,10 +7,15 @@ import type { ShipmentIntent } from './types';
 export const GOLDEN_TEXT =
   'I want to export 1000 tons of defence equipments to paris france by water I also want to store the materials at the factory at france and I also want to transport my goods from my rajkot warehouse to mumbai port so transports facilites are required here also.';
 
+/**
+ * The "Try one" briefs. Each names an inland origin, an Indian port and the sea leg, so
+ * the offline parser finds all three legs the replay shows (first mile, export customs,
+ * ocean) without a Claude key. CIF, not FOB: under FOB the buyer books the sea leg.
+ */
 export const EXAMPLES = [
   GOLDEN_TEXT,
-  'Ship 18 tonnes of forged crankshafts from our Pune factory to Hamburg by sea, FOB, ready by 20 Jan.',
-  'Export 40,000 kg of pharma APIs from Ahmedabad to Rotterdam by sea and store them near the port for 30 days.',
+  'Ship 18 tonnes of forged crankshafts from our Pune factory via Nhava Sheva to Hamburg by sea, CIF, ready by 20 Jan.',
+  'Export 40,000 kg of pharma APIs from our Ahmedabad warehouse via Nhava Sheva to Rotterdam by sea and store them near the port for 30 days.',
 ];
 
 export const GOLDEN_INTENT: ShipmentIntent = {

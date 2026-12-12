@@ -18,7 +18,14 @@ import type { GateRequest } from './script';
 import type { Answers, GateId, OnCarriageMode, ProviderCategory, ShipmentIntent, StageId } from './types';
 
 export type RunStatus = 'idle' | 'running' | 'paused' | 'awaitingApproval' | 'done' | 'stopped' | 'error';
-export type Speed = 0.5 | 1 | 2 | 4 | 8;
+export type Speed = 0.25 | 0.5 | 1 | 2 | 4 | 8;
+/** The speeds offered in the controls (8× is for tests, via ?speed=8). */
+export const SPEEDS: Speed[] = [0.25, 0.5, 1, 2, 4];
+/**
+ * How much slower than the raw step timings "1×" plays, so a presenter can talk over it.
+ * Every engine delay and cursor move is multiplied by this, then divided by the speed.
+ */
+export const PACE = 1.8;
 export type PauseReason = { kind: 'user' } | { kind: 'outside' } | { kind: 'target'; target: string; label: string } | { kind: 'error'; message: string };
 
 export type LogKind = 'stage' | 'action' | 'narrate' | 'gate' | 'send' | 'reply' | 'connector' | 'warn' | 'done';

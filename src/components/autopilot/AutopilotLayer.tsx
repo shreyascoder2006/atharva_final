@@ -58,15 +58,23 @@ function Panel() {
   const hasLog = useAutopilot((s) => s.log.length > 0);
   const mobile = useIsMobile();
   const showLog = hasLog && status !== 'idle';
+  // On a phone a full-screen panel would hide the page the cursor is working in (the
+  // Tally invoice, the sailings): while a run is active it is a bottom sheet instead.
+  const sheet = mobile && isActive(status);
   return (
     <AnimatePresence>
       {open && (
         <motion.aside
           data-autopilot-ui
+          data-autopilot-panel={sheet ? 'sheet' : 'full'}
           aria-label="Shipment Autopilot"
           className={clsx(
             'glass-strong fixed z-[70] flex flex-col overflow-hidden',
-            mobile ? 'inset-0 rounded-none' : 'top-3 right-3 bottom-3 rounded-[8px] max-[1099px]:shadow-[0_24px_60px_-20px_rgb(15_23_42/0.45)]',
+            sheet
+              ? 'inset-x-0 bottom-0 h-[40dvh] rounded-t-[12px] shadow-[0_-18px_40px_-18px_rgb(15_23_42/0.45)]'
+              : mobile
+                ? 'inset-0 rounded-none'
+                : 'top-3 right-3 bottom-3 rounded-[8px] max-[1099px]:shadow-[0_24px_60px_-20px_rgb(15_23_42/0.45)]',
           )}
           style={mobile ? undefined : { width: PANEL_W }}
           initial={mobile ? { y: 40, opacity: 0 } : { x: 24, opacity: 0 }}

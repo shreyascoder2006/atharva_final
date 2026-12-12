@@ -4,6 +4,14 @@ Notable changes to One Shipment, newest first. Commit hashes refer to `main` on 
 
 ## 2026-12-13
 
+### Autopilot replay: every partner screen can be seen
+- **Pace:** 1× now plays every step at 1.8 times its raw timing (`PACE` in `store.ts`, from reference commit 626f685, without its voice assistant), so each partner portal stays on screen for about ten seconds. 0.25× joins the speed switch and `?speed=`.
+- **Tally:** after the import the replay scrolls to the invoice and holds it, instead of moving on within a second.
+- **Phones:** while a run is active the autopilot panel is a bottom sheet, not a full-screen cover, so the Tally invoice and the sailings card are visible; the cursor centres its targets in the space above the sheet.
+- **"Try one" examples:** both now name an Indian port, so they include the first-mile, customs and ocean legs (and their portals and connectors) offline. A brief that ships to a foreign port ("to Hamburg") now takes that port as its destination instead of refusing to start. Crankshafts are CIF, not FOB: under FOB the buyer books the sea leg.
+- **Partners the directory lacks:** the warehouse stage searches the directory with the region it types, as the page does, instead of always picking Paris warehouses (a Rotterdam brief stopped with "Couldn't find"). Where no partner in the demo directory covers a leg (a warehouse near Rotterdam, import brokers at Hamburg or Rotterdam), the replay says so and asks for no approval, since nothing would be sent.
+- 3 new tests (183 total).
+
 ### Glossary and production gaps
 - **Glossary:** 119 terms in ten categories (`src/data/glossary.ts`), each in plain words with where it appears in the prototype. Opened from a book icon in every page header, the outside view's bar, the landing nav and sign-in, the `?` key, or the command palette, where every term is searchable. Tested in `glossary.test.ts`.
 - **[docs/PRODUCTION-GAPS.md](docs/PRODUCTION-GAPS.md):** what the prototype fakes today, and a plan for compliance, report generation and automated decisions in real use, with a phased order of work.

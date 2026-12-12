@@ -117,6 +117,12 @@ export function locate(text: string): Located {
     else if (!destination) destination = toPlace(g, kind);
   }
 
+  // "to Hamburg": a foreign port with no inland place after it is the destination too.
+  if (!destination && importPort) {
+    const g = hits.find((h) => h.place.locode === importPort!.locode)?.place;
+    if (g) destination = toPlace(g, 'port');
+  }
+
   // A foreign inland destination is reached through its gateway port.
   if (destination && !importPort && destination.kind !== 'port' && destination.country !== (origin?.country ?? 'IN')) {
     const g = hits.find((h) => h.place.name === destination!.name)?.place;

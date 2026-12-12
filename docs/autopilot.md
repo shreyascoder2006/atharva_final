@@ -16,7 +16,11 @@ npm run dev
   fixed seed. Add `&speed=8` to run it fast (this is what the tests use).
 
 Controls during a run: **Space** pauses and resumes, **Esc** stops (after a confirm),
-**Skip** jumps to the next stage, and the speed switch offers 0.5×, 1×, 2× and 4×.
+**Skip** jumps to the next stage, and the speed switch offers 0.25×, 0.5×, 1×, 2× and 4×.
+1× is paced for presenting (every step takes `PACE` = 1.8 times its raw timing; see
+`store.ts`), so each partner portal stays on screen for about ten seconds; 0.25× is slow
+enough to talk through each click. On a phone the panel becomes a bottom sheet while a run
+is active, so the page the cursor works in (the Tally invoice, the sailings) stays visible.
 A click anywhere outside the autopilot's own UI pauses the run: it always yields to you.
 
 ## Partner portals: the other side of a request
@@ -186,6 +190,7 @@ to register; if it doesn't appear in time, the run pauses with **Retry / Skip st
 | Partner portals are fictional, labelled and send nothing | `components/portals/brands.ts` has fictional names and `.example` hosts; every window shows "Simulated · fictional company"; their buttons are not controls, and the replies come from the transport |
 | A partner portal shows only what was shared | `portals.ts` reads the request's `shared` fields and lists `withheld` ones as not shared; covered by `portals.test.ts` |
 | A skipped gate opens no portal and runs no connector | `engine.ts` `portal()` and the road-checks step return when nothing was sent or accepted; covered by `engine.test.ts` and the smoke run |
+| No approval is asked to send to no one | `script.ts` `gate()` narrates and opens no gate when no partner in the directory covers the leg; picks come from the same query the directory page runs; covered by `logic.test.ts` |
 
 ## Adding a stage
 

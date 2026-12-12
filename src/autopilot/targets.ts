@@ -23,6 +23,8 @@ export const T = {
     adCode: 'compliance.adCode',
     lut: 'compliance.lut',
     tally: 'compliance.tally',
+    /** The imported invoice's preview, held in view so it can be read. */
+    invoice: 'compliance.invoice',
     drafts: 'compliance.drafts',
     summary: 'compliance.summary',
   },

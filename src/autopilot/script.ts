@@ -9,6 +9,7 @@ import { CAPABILITY_LABEL, PROVIDER_BY_ID, type Capability } from '@/data/provid
 import type { ViewId } from '@/lib/routes';
 import { DEMO_EXPORTER } from './compliance/rules';
 import { evaluate, LICENCE_FLAG, type Rag } from './compliance/engine';
+import { queryFor } from './directory';
 import { HS_HINT } from './localParser';
 import { capacityLine, coverCapacity, match, type MatchQuery } from './matching';
 import { describeUnits, plan as makePlan } from './planner';
@@ -107,6 +108,11 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
     return !!s;
   };
   const gate = (request: GateRequest) => {
+    // Nobody in the demo directory covers this leg: say so, and ask for no approval to send to no one.
+    if (!request.recipients.length) {
+      steps.push({ kind: 'narrate', text: `${request.title}: no partner in the demo directory covers this yet, so nothing is sent for this stage.` });
+      return;
+    }
     requests[request.gate] = request;
     steps.push({ kind: 'click', target: T.partners.review, label: 'Review request' });
     steps.push({ kind: 'approve', gate: request.gate, request });
@@ -150,7 +156,10 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
   steps.push({ kind: 'type', target: T.compliance.adCode, text: DEMO_EXPORTER.adCode, label: 'AD code' });
   steps.push({ kind: 'type', target: T.compliance.lut, text: DEMO_EXPORTER.lut, label: 'LUT' });
   steps.push({ kind: 'click', target: T.compliance.tally, label: 'Import invoice from Tally' });
+  // Bring the imported invoice into view and hold it there long enough to read.
+  steps.push({ kind: 'scroll', target: T.compliance.invoice });
   steps.push({ kind: 'narrate', text: 'Invoice imported from Tally: items, quantities and value are entered once, not typed again. The value goes only to the partners who need it.' });
+  steps.push({ kind: 'wait', ms: 1600 });
   steps.push({ kind: 'click', target: T.compliance.drafts, label: 'Generate invoice & packing list drafts' });
   steps.push({ kind: 'scroll', target: T.compliance.summary });
   steps.push({
@@ -330,11 +339,13 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
   /* 7 · Warehousing ------------------------------------------------------------------ */
   if (chapter('warehousing')) {
     tab('warehouse', 'Warehouses');
-    steps.push({ kind: 'type', target: T.partners.to, text: intent.warehousing?.region ?? 'Destination region', label: 'Region' });
+    const region = intent.warehousing?.region ?? 'Destination region';
+    steps.push({ kind: 'type', target: T.partners.to, text: region, label: 'Region' });
     const caps: Capability[] = controlled ? ['secure', 'bonded'] : ['bonded'];
     need(caps);
     steps.push({ kind: 'type', target: T.partners.quantity, text: String(plan.tonnes), label: 'Tonnes' });
-    const top = match({ categories: ['warehouse'], covers: ['FR-IDF'], needs: caps, minCapacity: plan.tonnes }).slice(0, 2);
+    // The same query the directory runs on what was just typed, so every pick is a card on screen.
+    const top = match(queryFor('warehouse', { from: '', to: region, needs: caps, quantity: String(plan.tonnes) })).slice(0, 2);
     pick(top.map((m) => m.provider.id));
     const months = Math.max(1, Math.ceil((intent.warehousing?.durationDays ?? answers.warehouseDays ?? 30) / 30));
     gate({

@@ -16,7 +16,7 @@ import { sailingDay, sampleSailings, type SailingsResult } from './integrations/
 import { Aborted, TargetTimeout, type Registry, type TargetEntry } from './registry';
 import { portalFor, type PortalKind } from './portals';
 import type { GateRequest, Script, Step } from './script';
-import { useAutopilot, type PauseReason, type PortalPhase } from './store';
+import { PACE, useAutopilot, type PauseReason, type PortalPhase } from './store';
 import { T } from './targets';
 import { rng, type RequestTransport } from './transport';
 import type { GateId } from './types';
@@ -103,7 +103,7 @@ export class AutopilotEngine {
   }
 
   private scaled(ms: number) {
-    return ms / this.speed;
+    return (ms * PACE) / this.speed;
   }
 
   /* --- Controls ------------------------------------------------------------------- */

@@ -10,6 +10,7 @@ import clsx from 'clsx';
 
 import { DEMO_FX, invoiceMoney, parseTallyXml, sampleTallyXml, TallyParseError, type ImportedInvoice } from '@/autopilot/integrations/tally';
 import { decodeBytes } from '@/autopilot/integrations/xml';
+import { useAutopilotTarget } from '@/autopilot/registry';
 import { useAutopilot } from '@/autopilot/store';
 import { T } from '@/autopilot/targets';
 import { Card } from '@/components/dash/kit';
@@ -81,8 +82,10 @@ export function TallyImport() {
 }
 
 function InvoicePreview({ inv }: { inv: ImportedInvoice }) {
+  // The replay scrolls here after the import and holds, so the invoice can be read.
+  const ref = useAutopilotTarget<HTMLDivElement>(T.compliance.invoice, {});
   return (
-    <div data-testid="tally-invoice">
+    <div ref={ref} data-testid="tally-invoice">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px]">
         <span className="rounded-full bg-emerald/12 px-2 py-0.5 text-[11px] font-semibold text-emerald">From Tally</span>
         <span className="font-semibold text-ink">

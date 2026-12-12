@@ -6,7 +6,7 @@ import { extractOffline } from './integrations/booking';
 import { sampleSailings } from './integrations/sailings';
 import { TargetTimeout, type Registry, type TargetEntry, type TargetHandlers } from './registry';
 import { buildScript, type Script, type Step } from './script';
-import { useAutopilot } from './store';
+import { PACE, useAutopilot } from './store';
 import { T } from './targets';
 import { SimulatedTransport } from './transport';
 
@@ -184,7 +184,7 @@ describe('engine', () => {
     const steps: Step[] = [{ kind: 'type', target: 'x', text, label: 'X' }];
     const { e, calls } = engine({ intent: GOLDEN_INTENT, plan: buildScript(GOLDEN_INTENT).plan, steps, requests: {} });
     const run = e.start();
-    await vi.advanceTimersByTimeAsync(400 + 6 * 45);
+    await vi.advanceTimersByTimeAsync((400 + 6 * 45) * PACE);
     e.stop();
     const typed = calls.filter((c) => c.op === 'set').length;
     await vi.advanceTimersByTimeAsync(5000);
