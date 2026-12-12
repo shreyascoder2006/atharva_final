@@ -464,7 +464,7 @@ There are 64 tests in five files:
 - **Live views.** Port names, berths, coordinates and UN/LOCODEs are real. Terminal layouts, vessels, crane counts, traffic and roadside hazards are generated, not surveyed. In *Live* the light follows the real sun over the place.
 - **Terrain.** At port scale, the land relief is procedural noise shaped by the land mask, not a real elevation model. Container yards and cranes are stylised, not surveyed layouts.
 - **Camera.** Zoom uses the `camera-controls` rig, damped through `smoothTime`. Orbit and dolly speeds scale with altitude, and the minimum distance stops 16–20 km above the surface.
-- **Partners.** Partner names (Maersk India, BlueDart Global, Allcargo Multimodal, DHL Global Forwarding) are used for illustration only. Their quotes, scores, contacts and volumes are invented demo data, and the marketplace page says so.
+- **Partners.** The marketplace partners (Harbourline Maritime India and the others) are fictional companies. Their quotes, scores, contacts and volumes are invented demo data, and the marketplace page says so.
 - **Animated numbers.** KPIs, prices, ETAs and balances count up to new values (`CountUp`) by animating the text node directly, so a ticking number costs no React renders.
 - **Illustrative figures.** The demurrage what-if tariff, the mode-shift factors (electric rail on an Indian grid mix, LNG −15%, 30% SAF −24%) and the lane rates are illustrative.
 - **CBAM.** The CBAM statement is a voluntary embedded-emissions statement: CN 8708 is not in CBAM Annex I. The embedded-emission factors are illustrative; transport CO₂e comes from the schedule engine.

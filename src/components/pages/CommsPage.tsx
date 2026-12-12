@@ -263,6 +263,7 @@ function Message({ m, grouped, onPlace }: { m: ChatMessage; grouped: boolean; on
                 <Smartphone size={11} /> from the cab
               </span>
             )}
+            {m.simulated && <span className="ml-1.5 rounded-sm bg-[var(--hud-raised)] px-1.5 text-[10px] font-semibold text-muted">Simulated reply</span>}
             <span className="num">{formatTime(m.h)}</span>
           </p>
         )}

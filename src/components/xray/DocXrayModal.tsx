@@ -298,6 +298,7 @@ export function XrayStudio({ shipment, onClose, onContinue }: { shipment: Shipme
                     Change the invoice from <span className="num text-[var(--color-crimson)]">{XRAY_FIX.from}</span> to <span className="num">{XRAY_FIX.to}</span>
                   </p>
                   <p className="mt-0.5 text-muted">{XRAY_FIX.rationale}</p>
+                  <p className="mt-0.5 text-[11.5px] text-subtle">Scripted demo result: the figures are fixed sample data, not a live document read.</p>
                 </>
               )}
             </div>
