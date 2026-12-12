@@ -18,6 +18,10 @@ What is built, what comes next, and why. The partner context behind "Next" is in
 | Connectors: Tally, SAP B1, Zoho, Odoo, DCSA T&T, CSV; Logi-Sys listed as proposed | Simulated |
 | Command center, outside view, live views, WebGL landing | Built |
 | Autopilot with server-side Claude parsing and offline fallback | Built |
+| Partner portals in the replay (road, customs, ocean) | Built, fictional and labelled |
+| Connectors: Tally XML import | Built, real file import |
+| Connectors: VAHAN checks, e-way bill, shipping bill draft | Built, simulated or draft, labelled |
+| Connectors: Maersk sailings, booking-email reader | Built; live with server keys, labelled fallbacks without; Maersk untested with a real key |
 | Storage | Browser only (localStorage) |
 
 ## Next: pilot-ready (about 12 weeks)

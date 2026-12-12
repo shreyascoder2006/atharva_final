@@ -24,6 +24,18 @@ Notable changes to One Shipment, newest first. Commit hashes refer to `main` on 
 - The seat belongs to the tab, so two tabs can hold two seats.
 - 4 new tests (131 total).
 
+## 2026-12-13
+
+### Partner portals and connectors in the Autopilot replay (branch `claude/story-connectors`)
+Ported from the team's reference repo (`shreyascoder2006/atharva_clg`, commits `0634e63`, `9b615b3`, `ce70894`, `8ebac22`).
+- **Partner portals:** after each approved send, the replay shows the partner's own fictional system: Kathiawar Haul's dispatch desk (road), Arvind Clearing House's clearance desk (customs) and Orion Line's booking portal (ocean). Each goes inbox → detail → reply, shows only shared fields, and is labelled "Simulated · fictional company". "Their portal" in the mission summary reopens one.
+- **Connectors:** Tally sales-voucher XML import (real, in the browser); ULIP VAHAN truck checks and a GST e-way bill draft (simulated, labelled); a shipping bill draft for the broker; Maersk sailings via `GET /api/maersk/sailings` (server-held key, labelled sample vessels without one; not yet tested with a real key); the carrier's booking email read by Claude via `POST /api/extract-booking`, else an offline reader. A Connectors section in the summary, with a badge for how real each one is.
+- **Keys:** `vite.config.ts` copies `ANTHROPIC_API_KEY`, `MAERSK_CONSUMER_KEY` and `MAERSK_SCHEDULES_URL` from `.env` into the server's environment when the shell has not set them; `.env.example` added. Nothing reaches the browser.
+- **Fictional names:** the marketplace's real brands replaced with fictional companies; scripted comms answers labelled "Simulated reply"; the X-Ray fix labelled as a scripted demo result.
+- **Reduced motion:** the ghost cursor shows under reduced motion.
+- **Our own fix:** closing a portal or connector opened from the summary returns to the summary.
+- Tests: 175 (was 131).
+
 ## 2026-12-12
 
 ### Partner strategy and documentation

@@ -1,8 +1,8 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
-import type { Plugin } from 'vite';
+import type { Plugin, UserConfig } from 'vite';
 
 import { extractBookingMiddleware } from './server/extractBooking';
 import { maerskMiddleware } from './server/maersk';
@@ -29,7 +29,20 @@ function autopilotApi(): Plugin {
   };
 }
 
-export default defineConfig({
+/**
+ * Server-only keys. Vite does not copy .env into process.env, so the API routes would
+ * never see a key kept there. Copy these three names, and only these, when the shell has
+ * not already set them. Nothing here is exposed to the browser (no VITE_ prefix).
+ */
+const SERVER_KEYS = ['ANTHROPIC_API_KEY', 'MAERSK_CONSUMER_KEY', 'MAERSK_SCHEDULES_URL'] as const;
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  for (const name of SERVER_KEYS) if (!process.env[name] && env[name]) process.env[name] = env[name];
+  return config;
+});
+
+const config = {
   plugins: [react(), tailwindcss(), autopilotApi()],
   resolve: {
     alias: {
@@ -54,4 +67,4 @@ export default defineConfig({
     // three.js core alone is ~700 kB minified (~180 kB gzip) and cannot be split further.
     chunkSizeWarningLimit: 800,
   },
-});
+} satisfies UserConfig;

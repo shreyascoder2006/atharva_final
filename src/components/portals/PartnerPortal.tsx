@@ -57,7 +57,13 @@ function PortalWindow({ view }: { view: PortalView }) {
   const ref = road?.ref ?? ocean?.ref ?? customs?.ref ?? '';
   const section = PATH[view.kind];
   const path = view.phase === 'inbox' ? `/${section[0]}` : `/${section[1]}/${ref}`;
-  const close = () => useAutopilot.getState().setPortal(null);
+  // Opened from the mission summary: closing goes back to it.
+  const close = () => {
+    const s = useAutopilot.getState();
+    const back = s.portal?.manual;
+    s.setPortal(null);
+    if (back) s.setSummaryOpen(true);
+  };
 
   return (
     <motion.section

@@ -12,7 +12,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-1c2321?logo=typescript&logoColor=3178C6)
 ![Three.js](https://img.shields.io/badge/WebGL-three.js%20%2B%20R3F-1c2321?logo=threedotjs&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-1c2321?logo=vite&logoColor=FFD62E)
-![Tests](https://img.shields.io/badge/tests-131%20passing-2FA866)
+![Tests](https://img.shields.io/badge/tests-175%20passing-2FA866)
 ![PS1](https://img.shields.io/badge/LogiTHON%202026-Problem%20statement%201-2747B8)
 
 [**Explainer: who it is for and why**](docs/one-shipment-explainer.html) · [**Partner strategy: Softlink Global and MSSIDC**](docs/strategy/README.md) · [All docs](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [PS1 coverage](docs/PS1-COVERAGE.md) · [Seats and flows](docs/PERSONAS.md) · [Glossary](docs/DOMAIN.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Design system](DESIGN.md)
@@ -108,6 +108,8 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 | **Partner directory** | 45 fictional providers with verified-credential badges (GSTIN, IEC, CHA licence, AEO, EORI) and match scores. |
 | **Outside view** | The photoreal NASA-imagery globe with every corridor and three cameras (corridor, chase, overhead). A watch panel gives speed, local time at the box and the waters ahead with arrival times and synthetic conditions. Street-level 3D live views of six ports and two highways. |
 | **Shipment Autopilot** | Free text → parse (Claude, server-side) → plan → 14 compliance rules → provider matching → drafted requests. A ghost cursor drives the real UI, and nothing is sent without an approval. |
+| **Partner portals in the replay** | After each approved send, the replay cuts to the partner's own (fictional, labelled) system: **Kathiawar Haul · Dispatch Desk** with a lorry-receipt draft per truck and an LR number range; **Arvind Clearing House · Clearance Desk** with the shipping bill draft (port `INNSA1`, items, licences, JSON as received); **Orion Line · Booking Portal** with DCSA Track & Trace events and `22G1` containers. A skipped gate opens no portal. |
+| **Connectors to outside systems** | **Tally** sales-voucher XML import (UTF-16/UTF-8, foreign currency), real and in the browser. **ULIP VAHAN** truck checks and a **GST e-way bill** draft (Part A from the invoice, Part B at dispatch, 1 day per 200 km), simulated and labelled. **Shipping bill** drafted for the broker to file. **Maersk sailings** from `/api/maersk/sailings` with a server-held key, else labelled sample vessels. **Carrier booking email** read by Claude on the server, else an offline reader. The summary lists each with a badge saying how real it is. See [the Autopilot doc](docs/autopilot.md#connectors-outside-systems-in-the-replay). |
 | **Driver magic link** | A phone-sized trip screen: confirm arrival with a photo, report a road hazard. |
 
 ## Tour
@@ -266,11 +268,18 @@ npm run dev            # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Typecheck, then production build to `dist/` |
-| `npm test` | 131 Vitest tests: schedule engine, autopilot, routes, finance, currency, conditions, start page |
+| `npm test` | 175 Vitest tests: schedule engine, autopilot, partner portals, connectors, server routes, routes, finance, currency, conditions, start page |
 | `npm run lint` | ESLint, including the rule that keeps the Anthropic SDK out of the browser |
-| `npm run smoke:autopilot` | Headless smoke run of the autopilot script |
+| `npm run smoke:autopilot` | Playwright smoke run (needs `playwright` and Chromium): all six gates, the three partner portals, Tally import, sailings, truck checks and email; then a run that skips the transporter gate and must open no road portal or truck checks |
 
-The autopilot's free-text parser calls Claude on the server when `ANTHROPIC_API_KEY` is set (or an `ant auth login` profile exists). Without it, an offline parser takes over, so the demo always works.
+No key is needed: every connector has a labelled fallback, so the demo always works. To turn on the live paths, give the **dev server** these, exported in your shell or in a `.env` file (copy [`.env.example`](.env.example); `.env` is gitignored):
+
+| Name | Turns on |
+| --- | --- |
+| `ANTHROPIC_API_KEY` (or `ANTHROPIC_AUTH_TOKEN`, or `ant auth login`) | Claude parsing of the brief (`/api/parse-requirement`) and of the carrier's booking email (`/api/extract-booking`) |
+| `MAERSK_CONSUMER_KEY`, optional `MAERSK_SCHEDULES_URL` | Live sailings (`/api/maersk/sailings`). Not yet tested against the live API; Maersk's licence forbids reselling or sharing the data |
+
+Keys are read only by `server/`; none has a `VITE_` prefix, so none reaches the browser.
 
 **Every visit starts on the landing page**, then *Enter workspace* → pick a seat, or press *Guided path*. Refreshing an inner page such as `/documents` keeps your seat; opening the site address goes back to the start. Switch seats from the rail or the header at any time.
 
@@ -289,11 +298,12 @@ src/
     money/ connect/ comms/  cash and cost charts; switchboard and carbon; satellite view
     globe/ live/ twin/    the outside view, port and highway live views
     autopilot/ xray/ phone/ hud/ shell/ dash/
-  autopilot/              parse, plan, compliance rules, matching, script, transport
+  autopilot/              parse, plan, compliance rules, matching, script, transport, portals
+    integrations/         Tally XML, VAHAN checks and e-way bill, shipping bill, sailings, booking email, clients
   store/                  shipment.ts (live shipment), collab.ts (multi-party), work.ts (each seat's book)
   lib/                    schedule engine, routes, command dataset, clearance, money, conditions, time axis
   data/                   shipment, fleet, providers, partners, portfolio (all synthetic)
-server/                   parseRequirement: Claude with zod structured output
+server/                   parseRequirement and extractBooking (Claude, zod structured output), maersk (sailings, server-held key)
 docs/                     index, explainer, architecture, PS1 coverage, personas, glossary, demo script, roadmap
   strategy/               Softlink Global and MSSIDC: profiles, joint play, integration blueprint, pitch, pilot, sources
 deliverables/             pitch deck, videos, narration
@@ -304,7 +314,7 @@ CHANGELOG.md              what changed, by date
 ## Quality bar
 
 - **Types:** TypeScript strict, `tsc -b` clean.
-- **Tests:** 131 passing (`vitest`).
+- **Tests:** 175 passing (`vitest`).
 - **Lint:** 0 errors.
 - **Design:** the Signal-Box Route Panel system in [`DESIGN.md`](DESIGN.md).
   - Enamel ground, graphite type and lamp colours.

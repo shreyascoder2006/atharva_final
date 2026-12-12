@@ -37,7 +37,13 @@ function Window({ view }: { view: ConnectorView }) {
   const mobile = useIsMobile();
   if (!record) return null;
   const t = TITLE[view.id];
-  const close = () => useAutopilot.getState().setConnector(null);
+  // Opened from the mission summary: closing goes back to it.
+  const close = () => {
+    const s = useAutopilot.getState();
+    const back = s.connector?.manual;
+    s.setConnector(null);
+    if (back) s.setSummaryOpen(true);
+  };
 
   return (
     <motion.section
