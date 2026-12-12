@@ -9,6 +9,7 @@
 import { create } from 'zustand';
 
 import type { Capability } from '@/data/providers';
+import type { PortalKind } from './portals';
 import type { GateRequest } from './script';
 import type { Answers, GateId, OnCarriageMode, ProviderCategory, ShipmentIntent, StageId } from './types';
 
@@ -38,6 +39,19 @@ export interface OutboundRequest {
   reply?: { priceUsd?: number; transitDays?: number; note: string; at: number };
   /** Every reply on the demo network is simulated, and says so. */
   simulated: boolean;
+}
+
+/**
+ * A partner portal on screen: the partner's own system receiving one of our requests.
+ * The engine moves `phase` along during a replay; `manual` is one opened from the summary.
+ */
+export type PortalPhase = 'inbox' | 'detail' | 'reply';
+export interface PortalView {
+  kind: PortalKind;
+  requestId: string;
+  gate: GateId;
+  phase: PortalPhase;
+  manual: boolean;
 }
 
 export type DirTab = 'marketplace' | ProviderCategory;
@@ -123,6 +137,7 @@ export interface AutopilotState {
   outbound: OutboundRequest[];
   cursor: CursorState;
   ws: Workspace;
+  portal: PortalView | null;
 
   setChatOpen: (open: boolean) => void;
   setSummaryOpen: (open: boolean) => void;
@@ -134,6 +149,7 @@ export interface AutopilotState {
   addOutbound: (r: OutboundRequest[]) => void;
   updateOutbound: (id: string, p: Partial<OutboundRequest>) => void;
   setCursor: (p: Partial<CursorState>) => void;
+  setPortal: (p: PortalView | null) => void;
   resetRun: () => void;
 }
 
@@ -157,6 +173,7 @@ export const useAutopilot = create<AutopilotState>()((set, get) => ({
   outbound: [],
   cursor: { x: -100, y: -100, visible: false, label: '', clicks: 0, target: null, moveMs: 0 },
   ws: EMPTY_WORKSPACE,
+  portal: null,
 
   setChatOpen: (chatOpen) => set({ chatOpen }),
   setSummaryOpen: (summaryOpen) => set({ summaryOpen }),
@@ -168,6 +185,7 @@ export const useAutopilot = create<AutopilotState>()((set, get) => ({
   addOutbound: (r) => set((s) => ({ outbound: [...s.outbound, ...r] })),
   updateOutbound: (id, p) => set((s) => ({ outbound: s.outbound.map((o) => (o.id === id ? { ...o, ...p } : o)) })),
   setCursor: (p) => set((s) => ({ cursor: { ...s.cursor, ...p } })),
+  setPortal: (portal) => set({ portal }),
   resetRun: () =>
     set({
       status: 'idle',
@@ -183,6 +201,7 @@ export const useAutopilot = create<AutopilotState>()((set, get) => ({
       summaryOpen: false,
       cursor: { ...get().cursor, visible: false, target: null },
       ws: { ...EMPTY_WORKSPACE },
+      portal: null,
     }),
 }));
 
