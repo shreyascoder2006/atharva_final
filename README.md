@@ -12,7 +12,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-1c2321?logo=typescript&logoColor=3178C6)
 ![Three.js](https://img.shields.io/badge/WebGL-three.js%20%2B%20R3F-1c2321?logo=threedotjs&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-1c2321?logo=vite&logoColor=FFD62E)
-![Tests](https://img.shields.io/badge/tests-127%20passing-2FA866)
+![Tests](https://img.shields.io/badge/tests-131%20passing-2FA866)
 ![PS1](https://img.shields.io/badge/LogiTHON%202026-Problem%20statement%201-2747B8)
 
 [**Explainer: who it is for and why**](docs/one-shipment-explainer.html) · [**Partner strategy: Softlink Global and MSSIDC**](docs/strategy/README.md) · [All docs](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [PS1 coverage](docs/PS1-COVERAGE.md) · [Seats and flows](docs/PERSONAS.md) · [Glossary](docs/DOMAIN.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Design system](DESIGN.md)
@@ -266,13 +266,13 @@ npm run dev            # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Typecheck, then production build to `dist/` |
-| `npm test` | 127 Vitest tests: schedule engine, autopilot, routes, finance, currency, conditions |
+| `npm test` | 131 Vitest tests: schedule engine, autopilot, routes, finance, currency, conditions, start page |
 | `npm run lint` | ESLint, including the rule that keeps the Anthropic SDK out of the browser |
 | `npm run smoke:autopilot` | Headless smoke run of the autopilot script |
 
 The autopilot's free-text parser calls Claude on the server when `ANTHROPIC_API_KEY` is set (or an `ant auth login` profile exists). Without it, an offline parser takes over, so the demo always works.
 
-**First visit:** the landing page → *Enter workspace* → pick a seat, or press *Guided path*. Switch seats from the rail or the header at any time.
+**Every visit starts on the landing page**, then *Enter workspace* → pick a seat, or press *Guided path*. Refreshing an inner page such as `/documents` keeps your seat; opening the site address goes back to the start. Switch seats from the rail or the header at any time.
 
 ## Repository layout
 
@@ -304,7 +304,7 @@ CHANGELOG.md              what changed, by date
 ## Quality bar
 
 - **Types:** TypeScript strict, `tsc -b` clean.
-- **Tests:** 127 passing (`vitest`).
+- **Tests:** 131 passing (`vitest`).
 - **Lint:** 0 errors.
 - **Design:** the Signal-Box Route Panel system in [`DESIGN.md`](DESIGN.md).
   - Enamel ground, graphite type and lamp colours.

@@ -19,6 +19,11 @@ Notable changes to One Shipment, newest first. Commit hashes refer to `main` on 
 - **Docs:** every guide brought up to date with the rebuild, with new screenshots.
 - 12 new tests (127 total).
 
+### Start page
+- **Fixed:** after the first sign-in the browser skipped the landing page for good. Opening the site now always starts there; refreshing an inner page keeps the seat.
+- The seat belongs to the tab, so two tabs can hold two seats.
+- 4 new tests (131 total).
+
 ## 2026-12-12
 
 ### Partner strategy and documentation

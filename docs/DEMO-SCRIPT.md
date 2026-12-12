@@ -16,4 +16,6 @@
 
 ## Resetting
 
+Opening the site address always returns to the landing page. Saved work is kept.
+
 *Reset demo* in the outside view's command bar puts the shared shipment back to the start. Sign out from the seat menu. To also clear requests, tasks and each seat's book, run `localStorage.clear()` in the console and reload.

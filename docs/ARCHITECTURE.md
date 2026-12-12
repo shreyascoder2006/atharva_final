@@ -56,6 +56,19 @@ flowchart LR
   SR --> HUD[Globe HUD, Money, Documents, lever]
 ```
 
+### Where the app starts
+
+`src/lib/session.ts` decides this when the page loads:
+
+| Opened | Starts at |
+| --- | --- |
+| The site address (`/`), by anyone, including a refresh there | Landing page |
+| An inner page refreshed in the same tab | That page, same seat |
+| An inner page in a new tab | Landing page, then the route panel after picking a seat |
+| `?autopilot=demo` or `?live=<id>` | Straight to it, as the exporter if no seat is held |
+
+The seat is kept in `sessionStorage`, so it belongs to one tab and two tabs can hold different seats. Requests, tasks and other saved work stay in `localStorage`.
+
 ## Seat gating and workbenches
 
 Each seat sees only its own pages and its own book of work.

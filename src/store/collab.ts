@@ -10,6 +10,7 @@
  * It persists to localStorage, so a reload (or a second tab signed in as another seat)
  * keeps the same record. `CollabTransport` below is the seam for a real API.
  */
+import { initialSeat, rememberSeat } from '@/lib/session';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -391,7 +392,7 @@ function simulatedQuote(providerId: string, service: ServiceKind): RequestRespon
 export const useCollab = create<CollabState>()(
   persist(
     (set, get) => ({
-      persona: null,
+      persona: initialSeat(),
       tourStep: null,
       ...fresh(),
 
@@ -498,18 +499,23 @@ export const useCollab = create<CollabState>()(
     {
       name: 'one-shipment.collab.v1',
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ persona: s.persona, requests: s.requests, tasks: s.tasks, docs: s.docs, notices: s.notices, orders: s.orders, connectors: s.connectors }),
+      partialize: (s) => ({ requests: s.requests, tasks: s.tasks, docs: s.docs, notices: s.notices, orders: s.orders, connectors: s.connectors }),
       // Connectors added after a browser first saved its state still appear.
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<typeof current>;
         const saved = p.connectors ?? current.connectors;
         const proposed = CONNECTORS.filter((c) => c.status === 'proposed');
         const kept = saved.map((c) => proposed.find((x) => x.id === c.id) ?? c);
-        return { ...current, ...p, connectors: [...kept, ...CONNECTORS.filter((c) => !kept.some((x) => x.id === c.id))] };
+        // The seat belongs to the tab (lib/session.ts), never to saved work.
+        return { ...current, ...p, persona: current.persona, connectors: [...kept, ...CONNECTORS.filter((c) => !kept.some((x) => x.id === c.id))] };
       },
     },
   ),
 );
+
+useCollab.subscribe((s, prev) => {
+  if (s.persona !== prev.persona) rememberSeat(s.persona);
+});
 
 /** The seat that is signed in, or null on the sign-in screen. */
 export function usePersona(): Persona | null {
