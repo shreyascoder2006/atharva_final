@@ -12,7 +12,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-1c2321?logo=typescript&logoColor=3178C6)
 ![Three.js](https://img.shields.io/badge/WebGL-three.js%20%2B%20R3F-1c2321?logo=threedotjs&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-1c2321?logo=vite&logoColor=FFD62E)
-![Tests](https://img.shields.io/badge/tests-107%20passing-2FA866)
+![Tests](https://img.shields.io/badge/tests-115%20passing-2FA866)
 ![PS1](https://img.shields.io/badge/LogiTHON%202026-Problem%20statement%201-2747B8)
 
 [**Explainer: who it is for and why**](docs/one-shipment-explainer.html) · [Architecture](docs/ARCHITECTURE.md) · [PS1 coverage](docs/PS1-COVERAGE.md) · [Seats and flows](docs/PERSONAS.md) · [Glossary](docs/DOMAIN.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Design system](DESIGN.md)
@@ -92,6 +92,7 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 | **Landing page** | A scroll-driven WebGL run (React Three Fiber, bloom, vignette): the page opens on the route at night, and scrolling moves the container through five chapters (book, road, customs, sea, paid). The camera follows the party who acts, lamps turn from blue to green, and an escrow ledger counts up. After the run come an interactive before-and-after network, the five seats, a sticky feature tour with live mini-demos and a brushable chart. |
 | **Seat sign-in and guided path** | Five personas. The judges' guided path walks seven real steps across every seat, and each step ticks off only when the record shows it happened. |
 | **Route panel (home for each seat)** | A signal-box schematic of the shipment, drawn from the schedule engine. Lamps per milestone: green done, blue yours, white next, amber risk, red blocked. "Your lever" holds the seat's next action, escrow stamp and KPIs. |
+| **Seat workbenches** | Each partner runs its own book, not just the shared shipment. The forwarder has **Bookings**: sailings, TEU allocation, cut-offs, VGM and B/L. The broker has **Filings**: shipping bills, ICEGATE log, queries, examination, LEO and incentives. The transporter has **Fleet & trips**: trucks, document expiry, FASTag, e-Way bills and dispatch. The exporter has **Orders & LCs**: letters of credit and every partner's stage. The navigation is gated by seat, and actions on the shared line drive the real milestones. See [seats](docs/PERSONAS.md). |
 | **Command center** | A 3D **risk terrain** (14 shipments × 14 days, orbitable, bloom-lit), **parallel coordinates** across six dimensions with axis brushing, a **money Sankey** from the buyer's LC through escrow to each party, a partner **radar**, live counters and the event log. All views share one selection. |
 | **Requests and tasks** | Exporter RFQs to verified providers. Partner seats answer from their own inbox (quote, decline, question). Award opens a task; a five-column task board covers assign, acknowledge, progress, query and done. |
 | **Notifications** | A bell for each seat: exceptions, reminders, requests and updates, with read state. |
@@ -200,7 +201,7 @@ npm run dev            # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Typecheck, then production build to `dist/` |
-| `npm test` | 107 Vitest tests: schedule engine, autopilot, routes, finance |
+| `npm test` | 115 Vitest tests: schedule engine, autopilot, routes, finance |
 | `npm run lint` | ESLint, including the rule that keeps the Anthropic SDK out of the browser |
 | `npm run smoke:autopilot` | Headless smoke run of the autopilot script |
 
@@ -233,7 +234,7 @@ PRODUCT.md  DESIGN.md     product context and the Signal-Box design system
 ## Quality bar
 
 - **Types:** TypeScript strict, `tsc -b` clean.
-- **Tests:** 107 passing (`vitest`).
+- **Tests:** 115 passing (`vitest`).
 - **Lint:** 0 errors.
 - **Design:** the Signal-Box Route Panel system in [`DESIGN.md`](DESIGN.md).
   - Enamel ground, graphite type and lamp colours.

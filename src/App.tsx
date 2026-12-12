@@ -26,7 +26,7 @@ import { CommandPalette } from '@/components/shell/CommandPalette';
 import { LiveBoundary, LiveLoading } from '@/components/live/LiveFallbacks';
 import { ROLE_ORDER, ULIP } from '@/data/shipment';
 import { LIVE_VIEWS } from '@/data/liveViews';
-import { pathForView, VIEWS, viewFromPath, type ViewId } from '@/lib/routes';
+import { canSee, pathForView, VIEWS, viewFromPath, viewsFor, type ViewId } from '@/lib/routes';
 import { STAGE } from '@/lib/stage';
 import { useShipment } from '@/store/shipment';
 
@@ -39,6 +39,7 @@ const LiveView = lazy(() => loadLiveView().then((m) => ({ default: m.LiveView })
 // Each dashboard is its own chunk, prefetched once the globe is up.
 const loaders = {
   desk: () => import('@/components/pages/DeskPage'),
+  work: () => import('@/components/pages/WorkPage'),
   command: () => import('@/components/pages/CommandPage'),
   requests: () => import('@/components/pages/RequestsPage'),
   shipments: () => import('@/components/pages/ShipmentsPage'),
@@ -51,6 +52,7 @@ const loaders = {
 
 const PAGES = {
   desk: lazy(loaders.desk),
+  work: lazy(loaders.work),
   command: lazy(loaders.command),
   requests: lazy(loaders.requests),
   shipments: lazy(loaders.shipments),
@@ -104,7 +106,7 @@ function useRouteSync() {
       if (s.view === prev.view) return;
       const path = pathForView(s.view);
       if (window.location.pathname !== path) window.history.pushState(null, '', path + window.location.search);
-      document.title = s.view === 'tower' ? 'One Shipment · One Platform' : `${VIEWS.find((x) => x.id === s.view)?.label} · One Platform`;
+      document.title = s.view === 'tower' ? 'One Shipment · One Platform' : `${viewsFor(useCollab.getState().persona).find((x) => x.id === s.view)?.label ?? VIEWS.find((x) => x.id === s.view)?.label} · One Platform`;
     });
     return () => {
       window.removeEventListener('popstate', onPop);
@@ -137,10 +139,28 @@ function useSeatSync() {
       const role = p === 'driver' ? 'transporter' : p;
       if (useShipment.getState().role !== role) useShipment.getState().setRole(role);
     };
+    // A seat only reaches its own pages: a link or the back button to another seat's
+    // page lands on its route panel instead.
+    const guard = () => {
+      const p = useCollab.getState().persona;
+      const v = useShipment.getState().view;
+      if (p && !canSee(p, v)) useShipment.getState().setView('desk');
+    };
     apply(useCollab.getState().persona);
-    return useCollab.subscribe((s, prev) => {
-      if (s.persona !== prev.persona) apply(s.persona);
+    guard();
+    const offCollab = useCollab.subscribe((s, prev) => {
+      if (s.persona !== prev.persona) {
+        apply(s.persona);
+        guard();
+      }
     });
+    const offShip = useShipment.subscribe((s, prev) => {
+      if (s.view !== prev.view) guard();
+    });
+    return () => {
+      offCollab();
+      offShip();
+    };
   }, []);
 }
 
@@ -174,7 +194,8 @@ function useShortcuts() {
       const digit = /^Digit([1-9])$/.exec(e.code);
       if (e.altKey && digit) {
         e.preventDefault();
-        s.setView(VIEWS[Number(digit[1]) - 1].id);
+        const target = viewsFor(useCollab.getState().persona)[Number(digit[1]) - 1];
+        if (target) s.setView(target.id);
         return;
       }
       if (e.altKey) return;

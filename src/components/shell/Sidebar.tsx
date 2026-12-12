@@ -11,6 +11,7 @@ import {
   Truck,
   Earth,
   LayoutPanelTop,
+  BriefcaseBusiness,
   Radar,
   Inbox,
   FileCheck2,
@@ -28,7 +29,7 @@ import { LIVE_VIEWS } from '@/data/liveViews';
 import { PARTNERS } from '@/data/partners';
 import { WATCHLIST } from '@/data/portfolio';
 import { DOCUMENTS, ROLE_ORDER, ROLES, SHIPMENT_IDS } from '@/data/shipment';
-import { VIEW_GROUPS, VIEWS, type ViewId } from '@/lib/routes';
+import { VIEW_GROUPS, VIEWS, viewsFor, type ViewId } from '@/lib/routes';
 import { TONE_HEX, type Tone } from '@/lib/palette';
 import { SeatBadge } from '@/components/panel/kit';
 import { PERSONAS, useCollab, usePersona } from '@/store/collab';
@@ -37,6 +38,7 @@ import { RAIL_COLLAPSED, RAIL_EXPANDED, useIsMobile } from './layout';
 
 const ICON: Record<ViewId, LucideIcon> = {
   desk: LayoutPanelTop,
+  work: BriefcaseBusiness,
   command: Radar,
   requests: Inbox,
   tower: Earth,
@@ -71,6 +73,7 @@ function useBadges(onTower: boolean): Partial<Record<ViewId, Badge>> {
  * own section. On phones the workspaces become a bottom tab bar.
  */
 export function Sidebar() {
+  const seatViews = viewsFor(useCollab((st) => st.persona));
   const view = useShipment((s) => s.view);
   const setView = useShipment((s) => s.setView);
   const collapsed = useShipment((s) => s.navCollapsed);
@@ -130,7 +133,7 @@ export function Sidebar() {
               gi > 0 && <div className="mx-2 my-2 h-px bg-[var(--color-hairline)]" />
             )}
             <ul className="flex flex-col gap-0.5">
-              {VIEWS.filter((v) => v.group === g).map((v) => (
+              {seatViews.filter((v) => v.group === g).map((v) => (
                 <li key={v.id}>
                   <NavItem
                     icon={ICON[v.id]}
@@ -139,7 +142,7 @@ export function Sidebar() {
                     expanded={expanded}
                     badge={badges[v.id]}
                     count={counts[v.id]}
-                    hint={`⌥${VIEWS.indexOf(v) + 1}`}
+                    hint={`⌥${seatViews.indexOf(v) + 1}`}
                     target={T.nav(v.id)}
                     onClick={() => {
                       if (live) exitLive();
@@ -153,7 +156,7 @@ export function Sidebar() {
         ))}
 
         {/* Live views: street-level 3D of the ports and roads the shipments pass through. */}
-        <div className="mt-2">
+        <div className={seatViews.some((v) => v.id === 'tower') ? 'mt-2' : 'hidden'}>
           {expanded ? (
             <button
               onClick={() => setLiveOpen((o) => !o)}
@@ -215,6 +218,7 @@ export function Sidebar() {
 /** Short names for the phone tab bar, where seven labels share 390px. */
 const TAB_LABEL: Record<ViewId, string> = {
   desk: 'Panel',
+  work: 'Work',
   command: 'Command',
   requests: 'Requests',
   tower: 'Globe',
@@ -228,6 +232,7 @@ const TAB_LABEL: Record<ViewId, string> = {
 
 /** Phones: the workspaces as a bottom tab bar, so every page keeps the full width. */
 function TabBar({ view, onPick, badges, dark }: { view: ViewId; onPick: (v: ViewId) => void; badges: Partial<Record<ViewId, Badge>>; dark: boolean }) {
+  const seatViews = viewsFor(useCollab((st) => st.persona));
   return (
     <nav
       aria-label="Workspaces"
@@ -236,7 +241,7 @@ function TabBar({ view, onPick, badges, dark }: { view: ViewId; onPick: (v: View
         dark ? 'bg-[var(--hud-glass-strong)]' : 'bg-[var(--enamel-deep)]'
       }`}
     >
-      {VIEWS.map((v) => (
+      {seatViews.map((v) => (
         <TabItem key={v.id} v={v} active={view === v.id} badge={badges[v.id]} onPick={onPick} />
       ))}
     </nav>

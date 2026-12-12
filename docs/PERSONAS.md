@@ -10,6 +10,32 @@ flowchart LR
   TRN -->|sends link| DRV["Driver<br/>Ramesh Patil<br/>MH12 TX 4471"]
 ```
 
+## Each seat has its own book of business
+
+The shared shipment is one line in every company's book. Each seat also runs its other clients, trucks or filings, which only that seat sees (`src/data/books.ts`, `src/store/work.ts`). When a seat acts on the shared line, it calls the milestone engine, so every other seat sees the same change.
+
+| Seat | Workbench | Its own data | What it can do | Refused when |
+| --- | --- | --- | --- | --- |
+| Exporter | **Orders & LCs** | 3 letters of credit with the documents each calls for; every Deccan shipment with each partner's stage | Upload the certificate of origin, present documents to the bank | e-BL not issued, documents missing |
+| Forwarder | **Bookings** | 3 sailings with SI, cargo and ETD countdowns and TEU allocation; 7 bookings for 6 clients | Confirm space, mark SI received, file VGM, confirm on board, issue B/L, roll to the next sailing | Allocation full; gate-in not done (VGM); no LEO or documents unreconciled (e-BL) |
+| Customs broker | **Filings** | 5 shipping bills with HS, FOB, RoDTEP and drawback, and an ICEGATE message log | Request documents, approve and file, answer a customs query, upload the examination report, secure LEO | Weights disagree; box not at the port |
+| Transporter | **Fleet & trips** | 5 trucks with insurance, PUC, permit and FASTag balance; 5 trips with gate slots | Assign a truck, generate the e-Way bill (validity at 1 day per 200 km), dispatch, confirm gate-in, close the trip, top up FASTag | Truck in workshop or on a trip, lapsed documents, FASTag below ₹500; no e-Way bill |
+| Driver | Trip screen | The one trip | Gate photo, hazard report | — |
+
+The route panel desk opens with a **Your book** strip for each seat: four figures from that seat's own work and the items in it waiting on the seat.
+
+## What each seat can open
+
+| | Panel | Work | Command | Outside view | Shipments | Requests | Documents | Partners | Messages | Money | Connections |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| Exporter | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| Forwarder | ● | ● | ● | ● | | ● | ● | | ● | ● | |
+| Customs broker | ● | ● | | ● | | ● | ● | | ● | ● | |
+| Transporter | ● | ● | | ● | | ● | ● | | ● | ● | |
+| Driver | ● | | | | | | | | ● | | |
+
+A link to a page outside the seat lands on its route panel (`SEAT_VIEWS` and `canSee` in `src/lib/routes.ts`).
+
 ## Exporter: the customer
 
 - **Home:** route panel. Lever: *Resolve the mismatch in Document X-Ray*, then *Present the e-BL to the bank*.

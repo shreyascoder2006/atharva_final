@@ -5,7 +5,7 @@
  * dashboard can be linked to or reloaded directly, and back/forward work. No router
  * library: there are no nested routes or params to justify one.
  */
-export type ViewId = 'desk' | 'command' | 'tower' | 'shipments' | 'requests' | 'documents' | 'partners' | 'comms' | 'financials' | 'integrations';
+export type ViewId = 'desk' | 'work' | 'command' | 'tower' | 'shipments' | 'requests' | 'documents' | 'partners' | 'comms' | 'financials' | 'integrations';
 
 export type ViewGroup = 'Operations' | 'Trade & partners' | 'Money & impact';
 
@@ -31,6 +31,15 @@ export const VIEWS: ViewMeta[] = [
     group: 'Operations',
     use: 'Your seat on the shipment: the route lit to this hour, the one lever that is yours, your tasks and requests',
     solves: 'Every party keeping its own copy of the truth',
+  },
+  {
+    id: 'work',
+    slug: 'work',
+    label: 'My work',
+    title: 'My work',
+    group: 'Operations',
+    use: "Your own book of business: the forwarder's bookings, the broker's filings, the transporter's fleet and trips, the exporter's LCs",
+    solves: 'Running every client and every truck from a spreadsheet beside the shipment',
   },
   {
     id: 'command',
@@ -118,6 +127,33 @@ export const VIEWS: ViewMeta[] = [
 export const VIEW_GROUPS: ViewGroup[] = ['Operations', 'Trade & partners', 'Money & impact'];
 
 export const VIEW_BY_ID = Object.fromEntries(VIEWS.map((v) => [v.id, v])) as Record<ViewId, ViewMeta>;
+
+/* --- Seats --------------------------------------------------------------------------- */
+
+export type SeatId = 'exporter' | 'forwarder' | 'broker' | 'transporter' | 'driver';
+
+/**
+ * What each seat can open. The exporter owns the shipment and sees everything; each
+ * partner sees its own work, the shared shipment, and the services it sells.
+ */
+export const SEAT_VIEWS: Record<SeatId, ViewId[]> = {
+  exporter: ['desk', 'work', 'command', 'tower', 'shipments', 'requests', 'documents', 'partners', 'comms', 'financials', 'integrations'],
+  forwarder: ['desk', 'work', 'command', 'tower', 'requests', 'documents', 'comms', 'financials'],
+  broker: ['desk', 'work', 'tower', 'requests', 'documents', 'comms', 'financials'],
+  transporter: ['desk', 'work', 'tower', 'requests', 'documents', 'comms', 'financials'],
+  driver: ['desk', 'comms'],
+};
+
+/** The workbench is named for the work it holds. */
+export const WORK_LABEL: Record<SeatId, string> = { exporter: 'Orders & LCs', forwarder: 'Bookings', broker: 'Filings', transporter: 'Fleet & trips', driver: 'My trip' };
+
+export function canSee(seat: SeatId | null | undefined, view: ViewId): boolean {
+  return !seat || SEAT_VIEWS[seat].includes(view);
+}
+
+export function viewsFor(seat: SeatId | null | undefined): ViewMeta[] {
+  return VIEWS.filter((v) => canSee(seat, v.id)).map((v) => (v.id === 'work' && seat ? { ...v, label: WORK_LABEL[seat], title: WORK_LABEL[seat] } : v));
+}
 
 const base = () => (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
 

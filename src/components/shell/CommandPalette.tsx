@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Earth, FileCheck2, Handshake, Inbox, LayoutPanelTop, Leaf, Radar, MessagesSquare, Package, Search, Ship, Truck, Video, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Earth, FileCheck2, Handshake, Inbox, LayoutPanelTop, BriefcaseBusiness, Leaf, Radar, MessagesSquare, Package, Search, Ship, Truck, Video, Wallet, type LucideIcon } from 'lucide-react';
 import { create } from 'zustand';
 
 import { FLEET } from '@/data/fleet';
 import { LIVE_VIEWS } from '@/data/liveViews';
 import { WATCHLIST } from '@/data/portfolio';
 import { SHIPMENT_IDS } from '@/data/shipment';
-import { VIEWS, type ViewId } from '@/lib/routes';
+import { viewsFor, type ViewId } from '@/lib/routes';
+import { useCollab } from '@/store/collab';
 import { useShipment } from '@/store/shipment';
 
 /** Open state, so the header's search field and the shortcut share one palette. */
@@ -18,6 +19,7 @@ export const usePalette = create<{ open: boolean; setOpen: (open: boolean) => vo
 
 const VIEW_ICON: Record<ViewId, LucideIcon> = {
   desk: LayoutPanelTop,
+  work: BriefcaseBusiness,
   command: Radar,
   requests: Inbox,
   tower: Earth,
@@ -97,7 +99,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       fn();
     };
     return [
-      ...VIEWS.map((v) => ({
+      ...viewsFor(useCollab.getState().persona).map((v) => ({
         id: `view:${v.id}`,
         group: 'Workspaces' as const,
         icon: VIEW_ICON[v.id],

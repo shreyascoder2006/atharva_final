@@ -5,6 +5,8 @@ import { ArrowRight, Camera, CheckCircle2, Clock3, Earth, Inbox, MapPin, Message
 
 import { NoticeBell, PanelClock, Plate, SeatBadge, SeatMenu } from '@/components/panel/kit';
 import { LampDot, RoutePanel } from '@/components/panel/RoutePanel';
+import { BookStrip } from '@/components/panel/BookStrip';
+import { canSee } from '@/lib/routes';
 import { useFlagshipPanel, Feed } from '@/components/hud/WorkspacePanel';
 import { primaryAction, type ActionSpec } from '@/components/hud/panelModel';
 import { ESCROW, ROLES, SHIPMENT, type Role } from '@/data/shipment';
@@ -42,9 +44,11 @@ function DeskHeader({ children }: { children?: ReactNode }) {
         {children}
       </div>
       <div className="flex items-center gap-2">
-        <button onClick={() => setView('tower')} className="key-btn !h-10" title="The globe: every corridor, from orbit">
-          <Earth size={15} /> Outside view
-        </button>
+        {canSee(persona.id, 'tower') && (
+          <button onClick={() => setView('tower')} className="key-btn !h-10" title="The globe: every corridor, from orbit">
+            <Earth size={15} /> Outside view
+          </button>
+        )}
         <PanelClock />
         <NoticeBell />
         <SeatMenu />
@@ -111,7 +115,9 @@ function SeatDesk({ role }: { role: Role }) {
           </p>
         </DeskHeader>
 
-        <Plate className="mt-6" screws pad={false}>
+        <BookStrip role={role} />
+
+        <Plate className="mt-5" screws pad={false}>
           <div className="scroll-quiet overflow-x-auto px-6 pt-5 pb-2 max-md:px-3" tabIndex={0} aria-label="Route panel, scroll sideways on small screens">
             <div className="min-w-[880px]">
               <RoutePanel role={role} />
