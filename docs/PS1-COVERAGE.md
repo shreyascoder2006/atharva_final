@@ -1,0 +1,34 @@
+# Problem statement 1: coverage
+
+**Digital Logistics Connectivity and Collaboration.** This page maps each capability the problem statement asks for to where it lives in the build and how to see it.
+
+| # | The PS asks for | Where it is | How to see it |
+| --- | --- | --- | --- |
+| 1 | **Discovery of logistics service providers** | `pages/PartnersPage.tsx`, `autopilot/ProviderDirectory.tsx`, `data/providers.ts` | Partner directory: 45 providers across six categories, filters, match scores, verified badges (GSTIN, IEC, CHA licence, AEO, EORI) |
+| 2 | **Service requests and quotations** | `pages/RequestsPage.tsx`, `store/collab.ts` | As exporter: Requests → New service request → invite → send. As broker: answer from the inbox. As exporter: compare and award |
+| 3 | **Matching requirements to providers** | `autopilot/matching.ts`, `autopilot/planner.ts` | Request form suggests providers by score; Autopilot matches every leg |
+| 4 | **Collaborative workspace** | `pages/DeskPage.tsx`, `panel/RoutePanel.tsx`, task board | Every seat's route panel desk; Requests → Tasks board with five statuses |
+| 5 | **Document exchange** | `pages/DocumentsPage.tsx`, `panel/SharedDocs.tsx`, `xray/*` | Upload, fingerprint, share by seat, access log; Document X-Ray reconciliation |
+| 6 | **Milestone updates by every party** | `lib/schedule.ts`, store actions, driver link | Driver confirms gate-in; broker secures LEO; forwarder files VGM and e-BL; lamps update for all seats |
+| 7 | **Notifications, reminders and exceptions** | `panel/kit.tsx` (NoticeBell), `store/collab.ts` notices | Bell in every header; exceptions blink; clicking jumps to the page |
+| 8 | **Integration with ERP and APIs** | `panel/ErpImport.tsx`, `pages/IntegrationsPage.tsx` | Connections: Tally, SAP B1, Zoho, Odoo, carrier T&T, and CSV import with column mapping; ULIP topology |
+| 9 | **Visibility and analytics** | `pages/CommandPage.tsx`, globe | Command center: 3D risk terrain, parallel coordinates, money Sankey; outside view globe |
+| 10 | **Payments and trust** | `lib/schedule.ts` `escrowStatus`, `pages/FinancialsPage.tsx` | Escrow released on proof; demurrage meter; Sankey of money through escrow |
+
+## Beyond the brief
+
+- **Shipment Autopilot:** free-text planning with compliance rules and an approval gate for each send.
+- **Document X-Ray:** cross-document reconciliation with reasons, before filing.
+- **Driver magic link:** proof capture with no app install.
+- **Scope 3 and CBAM** reporting per leg.
+- **Guided path for judges:** seven steps across every seat, each verified against the record.
+
+## Honest limits
+
+- **Simulated parties and systems:**
+  - partner replies from the demo network;
+  - ERP syncs;
+  - government feeds;
+  - the bank side of escrow.
+- **Storage:** data is kept in the browser. The `CollabTransport` interface is where a backend plugs in.
+- **Real-time sync between devices:** not built. Two seats on the same browser share state; two different computers do not.

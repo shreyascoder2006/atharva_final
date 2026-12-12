@@ -1,0 +1,678 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/standard.css';
+@import '@fontsource-variable/jetbrains-mono';
+
+/*
+  Architectural light mode.
+
+  Every colour the WebGL layer uses is mirrored in src/lib/palette.ts, because
+  materials cannot read CSS custom properties. Change both together.
+*/
+@theme {
+  --color-studio: #f4f7fb;
+  --color-studio-2: #e6effa;
+  --color-porcelain: #fafcff;
+  --color-ink: #0f172a;
+  --color-ink-2: #1e293b;
+  --color-muted: #475569;
+  --color-subtle: #5b6b80;
+  --color-hairline: rgb(15 23 42 / 0.08);
+  --color-paper: #ffffff;
+
+  --color-gold: #e8b54a;
+  --color-gold-ink: #1a1406;
+  --color-cobalt: #2563eb;
+  --color-cobalt-soft: #dbe7fe;
+  --color-emerald: #059669;
+  --color-emerald-soft: #d5f5e8;
+  --color-amber: #d97706;
+  --color-amber-soft: #fdf0d5;
+  --color-crimson: #dc2626;
+  --color-crimson-soft: #fde2e2;
+  --color-violet: #7c3aed;
+  --color-sky: #0284c7;
+  --color-indigo: #4f46e5;
+
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-plate: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Enamel panel geometry: plates are cut, not pillowed. */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 10px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Beveled glass: a specular top edge plus one soft, wide drop. */
+  --shadow-glass: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 12px 32px rgb(15 23 42 / 0.06);
+  --shadow-lift:
+    0 24px 60px -12px rgb(15 23 42 / 0.16), 0 8px 24px rgb(15 23 42 / 0.06),
+    inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --shadow-paper: 0 1px 2px rgb(15 23 42 / 0.06), 0 12px 32px -8px rgb(15 23 42 / 0.12);
+
+  --animate-sonar: sonar 1.8s var(--ease-out-expo) infinite;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+
+  @keyframes sonar {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+    /* Porcelain studio sweep. The canvas is transparent so this shows through it. */
+    background:
+      radial-gradient(120% 95% at 42% 40%, var(--color-porcelain) 0%, #f1f6fc 46%, var(--color-studio-2) 100%),
+      var(--color-studio);
+  }
+
+  button {
+    cursor: pointer;
+  }
+  input,
+  textarea {
+    caret-color: var(--color-cobalt);
+  }
+  ::placeholder {
+    color: var(--color-subtle);
+    opacity: 1;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-cobalt) 70%, transparent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-cobalt) 22%, transparent);
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--hud-scroll);
+    border-radius: 4px;
+  }
+}
+
+/*
+  Control Tower chrome tokens. The light values reproduce the classic look exactly, so
+  every surface that reads them (the dashboards included) is unchanged. The dark orbital
+  stage re-points them under [data-stage='dark'], which only the Control Tower sets.
+*/
+@layer base {
+  :root {
+    --hud-glass: rgb(255 255 255 / 0.8);
+    --hud-glass-strong: rgb(255 255 255 / 0.88);
+    --hud-glass-shadow: var(--shadow-glass);
+    --hud-glass-lift: var(--shadow-lift);
+    --hud-blur: blur(24px) saturate(1.5);
+    /* Rows and tiles inside a glass surface, and their hover. */
+    --hud-raised: rgb(255 255 255 / 0.72);
+    --hud-raised-hover: rgb(255 255 255 / 0.96);
+    --hud-sunken: rgb(15 23 42 / 0.045);
+    --hud-track: rgb(15 23 42 / 0.07);
+    --hud-ring: rgb(15 23 42 / 0.07);
+    --hud-thumb: #ffffff;
+    --hud-scroll: rgb(15 23 42 / 0.12);
+    /* The ring that separates a badge from the icon under it: the surface's own colour. */
+    --badge-ring: #ffffff;
+    /* Globe labels: frosted white on the porcelain globe, dark glass pills on the orbital stage. */
+    --label-bg: rgb(255 255 255 / 0.66);
+    --label-ring: transparent;
+    --label-solid: rgb(255 255 255 / 0.82);
+    --label-solid-ring: rgb(255 255 255 / 0.7);
+    /* Status text in darker steps of each hue, so 11–12px labels pass AA on the glass. */
+    --tone-text-cobalt: #1d4ed8;
+    --tone-text-emerald: #047857;
+    --tone-text-amber: #b45309;
+    --tone-text-crimson: #b91c1c;
+    --tone-text-sky: #0369a1;
+    --tone-text-violet: #6d28d9;
+    --tone-text-indigo: #4338ca;
+    --tone-text-slate: #475569;
+  }
+
+  /* The whole platform on the dark stage: navy canvas, dark cards, gold accent. */
+  html[data-stage='dark'] body {
+    background:
+      radial-gradient(120% 90% at 30% 0%, #0f1a33 0%, #0a1224 42%, #060b17 100%),
+      #070c18;
+  }
+
+  [data-stage='dark'] {
+    color-scheme: dark;
+    --color-paper: #101a2e;
+    --color-porcelain: #0d1528;
+    --color-studio: #070c18;
+    --color-studio-2: #0b1324;
+    /* Slate overlays (bg-slate-900/[0.05] and friends) lift instead of shade on dark. */
+    --color-slate-900: #ffffff;
+    --color-cobalt: #3b82f6;
+    --color-cobalt-soft: rgb(59 130 246 / 0.16);
+    --color-emerald: #10b981;
+    --color-emerald-soft: rgb(16 185 129 / 0.16);
+    --color-amber: #f59e0b;
+    --color-amber-soft: rgb(245 158 11 / 0.16);
+    --color-crimson: #ef4444;
+    --color-crimson-soft: rgb(239 68 68 / 0.16);
+    --color-ink: #e8eef7;
+    --color-ink-2: #cdd6e3;
+    --color-muted: #a6b3c6;
+    --color-subtle: #8a99ae;
+    --color-hairline: rgb(255 255 255 / 0.09);
+    --hud-glass: rgb(4 9 22 / 0.58);
+    --hud-glass-strong: rgb(8 14 30 / 0.82);
+    --hud-glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 16px 40px -8px rgb(0 0 0 / 0.45);
+    --hud-glass-lift: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 24px 60px -12px rgb(0 0 0 / 0.65);
+    --hud-blur: blur(20px) saturate(1.3);
+    --hud-raised: rgb(255 255 255 / 0.045);
+    --hud-raised-hover: rgb(255 255 255 / 0.09);
+    --hud-sunken: rgb(0 0 0 / 0.22);
+    --hud-track: rgb(255 255 255 / 0.12);
+    --hud-ring: rgb(255 255 255 / 0.08);
+    --hud-thumb: #e8eef7;
+    --hud-scroll: rgb(255 255 255 / 0.16);
+    --badge-ring: #0a1222;
+    --label-bg: rgb(8 14 28 / 0.6);
+    --label-ring: rgb(255 255 255 / 0.1);
+    --label-solid: rgb(8 14 28 / 0.72);
+    --label-solid-ring: rgb(255 255 255 / 0.1);
+    --tone-text-cobalt: #93c5fd;
+    --tone-text-emerald: #6ee7b7;
+    --tone-text-amber: #fcd34d;
+    --tone-text-crimson: #fca5a5;
+    --tone-text-sky: #7dd3fc;
+    --tone-text-violet: #c4b5fd;
+    --tone-text-indigo: #a5b4fc;
+    --tone-text-slate: #a6b3c6;
+  }
+}
+
+@layer components {
+  /* Frosted liquid glass. The inset highlight is what stops it reading as flat white. */
+  .glass {
+    background: var(--hud-glass);
+    -webkit-backdrop-filter: var(--hud-blur);
+    backdrop-filter: var(--hud-blur);
+    border: 1px solid var(--color-hairline);
+    box-shadow: var(--hud-glass-shadow);
+  }
+  .glass-strong {
+    background: var(--hud-glass-strong);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    backdrop-filter: blur(28px) saturate(1.6);
+    border: 1px solid var(--color-hairline);
+    box-shadow: var(--hud-glass-lift);
+  }
+  /* A row or tile inside a glass surface. */
+  .hud-raised {
+    background: var(--hud-raised);
+    box-shadow: inset 0 0 0 1px var(--hud-ring);
+  }
+  .hud-hover:hover {
+    background: var(--hud-raised-hover);
+  }
+  .hud-sunken {
+    background: var(--hud-sunken);
+  }
+  .paper {
+    background: var(--color-paper);
+    border: 1px solid var(--color-hairline);
+    box-shadow: var(--shadow-paper);
+  }
+
+  /* Monospace for container IDs, HS codes, coordinates and every metric. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .hairline {
+    border-color: var(--color-hairline);
+  }
+
+  .scroll-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: var(--hud-scroll) transparent;
+  }
+
+  /* Telemetry pin: sits up-right of the marker, or up-left near the right edge. */
+  .pin .pin-body {
+    transform: translate(18px, calc(-100% - 16px));
+    transition: transform 0.35s var(--ease-out-expo);
+  }
+  .pin .pin-leader {
+    left: -18px;
+  }
+  .pin[data-flip='1'] .pin-body {
+    transform: translate(calc(-100% - 18px), calc(-100% - 16px));
+  }
+  .pin[data-flip='1'] .pin-leader {
+    left: auto;
+    right: -18px;
+    transform: scaleX(-1);
+  }
+
+  .pin .pin-compact {
+    display: none;
+  }
+  .pin[data-far='1'] .pin-compact {
+    display: flex;
+  }
+  .pin[data-far='1'] .pin-full {
+    display: none;
+  }
+  .pin[data-far='1'] .pin-body:hover .pin-compact {
+    display: none;
+  }
+  .pin[data-far='1'] .pin-body:hover .pin-full {
+    display: block;
+  }
+
+  .shimmer-text {
+    background: linear-gradient(
+      90deg,
+      var(--color-cobalt) 0%,
+      #7c9bff 25%,
+      var(--color-cobalt) 50%,
+      #7c9bff 75%,
+      var(--color-cobalt) 100%
+    );
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: var(--animate-shimmer);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+  ─────────────────────────────────────────────────────────────────────────────
+  ENAMEL: the signal-box route panel.
+
+  Pale stove-enamelled steel, graphite engraving, lamps that mean one thing each:
+  green clear, amber caution, red stop, lunar white pending. Cobalt is reserved for
+  the one control the signed-in seat is meant to press next. The globe keeps its
+  photoreal space render; it is the "outside view" seen through the panel.
+
+  These overrides beat [data-stage='dark'] on specificity (html[...] adds a type).
+  ─────────────────────────────────────────────────────────────────────────────
+*/
+@layer base {
+  html[data-theme='enamel'] {
+    color-scheme: light;
+    --enamel: #e4e6df;
+    --enamel-deep: #d6d9d0;
+    --enamel-well: #cfd3c9;
+    --plate: #eff0ea;
+    --plate-hi: #f8f8f4;
+    --graphite: #1c2321;
+    --lamp-green: #2fa866;
+    --lamp-amber: #e7a51c;
+    --lamp-red: #d63a2f;
+    --lamp-white: #f4f1e6;
+    --lever: #2747b8;
+
+    --color-paper: #f3f4ef;
+    --color-porcelain: #eff0ea;
+    --color-studio: #e4e6df;
+    --color-studio-2: #d6d9d0;
+    --color-slate-900: #1c2321;
+    --color-ink: #1c2321;
+    --color-ink-2: #2c3431;
+    --color-muted: #4b5450;
+    --color-subtle: #5a635e;
+    --color-hairline: rgb(28 35 33 / 0.15);
+
+    /* Primary actions are the seat's lever: cobalt, never decoration. */
+    --color-gold: #2747b8;
+    --color-gold-ink: #ffffff;
+    --color-cobalt: #2747b8;
+    --color-cobalt-soft: #dde3f6;
+    --color-emerald: #1f7a47;
+    --color-emerald-soft: #d7ead9;
+    --color-amber: #9a6206;
+    --color-amber-soft: #f4e6c4;
+    --color-crimson: #b3261e;
+    --color-crimson-soft: #f2d9d4;
+    --color-violet: #5b3f9e;
+    --color-sky: #1d6a8f;
+    --color-indigo: #3a4aa6;
+
+    --hud-glass: #eceee7;
+    --hud-glass-strong: #f1f2ec;
+    --hud-glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(28 35 33 / 0.08), 0 1px 1px rgb(28 35 33 / 0.06), 0 10px 24px -14px rgb(28 35 33 / 0.28);
+    --hud-glass-lift: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 3px rgb(28 35 33 / 0.08), 0 28px 60px -20px rgb(28 35 33 / 0.42);
+    --hud-blur: none;
+    --hud-raised: #f6f6f1;
+    --hud-raised-hover: #ffffff;
+    --hud-sunken: rgb(28 35 33 / 0.06);
+    --hud-track: rgb(28 35 33 / 0.12);
+    --hud-ring: rgb(28 35 33 / 0.13);
+    --hud-thumb: #ffffff;
+    --hud-scroll: rgb(28 35 33 / 0.22);
+    --badge-ring: #eceee7;
+    --label-bg: rgb(239 240 234 / 0.94);
+    --label-ring: rgb(28 35 33 / 0.18);
+    --label-solid: #eff0ea;
+    --label-solid-ring: rgb(28 35 33 / 0.2);
+    --tone-text-cobalt: #2747b8;
+    --tone-text-emerald: #1f7a47;
+    --tone-text-amber: #8a5605;
+    --tone-text-crimson: #a8231b;
+    --tone-text-sky: #1d6a8f;
+    --tone-text-violet: #5b3f9e;
+    --tone-text-indigo: #3a4aa6;
+    --tone-text-slate: #4b5450;
+  }
+
+  html[data-theme='enamel'] body {
+    font-size: 13.5px;
+    font-stretch: 100%;
+    color: var(--graphite);
+    background:
+      radial-gradient(140% 80% at 50% -10%, #eceee7 0%, transparent 60%),
+      repeating-linear-gradient(90deg, rgb(28 35 33 / 0.018) 0 1px, transparent 1px 96px),
+      var(--enamel);
+  }
+
+  html[data-theme='enamel'] ::selection {
+    background: rgb(39 71 184 / 0.2);
+    color: var(--graphite);
+  }
+  html[data-theme='enamel'] input,
+  html[data-theme='enamel'] textarea {
+    caret-color: var(--lever);
+  }
+  html[data-theme='enamel'] :focus-visible {
+    outline: 2px solid var(--lever);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  html[data-theme='enamel'] h1,
+  html[data-theme='enamel'] h2,
+  html[data-theme='enamel'] h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* An enamel plate: flat stock, engraved edge, a short cast shadow. */
+  html[data-theme='enamel'] .glass,
+  html[data-theme='enamel'] .glass-strong {
+    background: var(--hud-glass);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid rgb(28 35 33 / 0.16);
+  }
+  html[data-theme='enamel'] .paper {
+    background: var(--plate-hi);
+    border: 1px solid rgb(28 35 33 / 0.14);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgb(28 35 33 / 0.08);
+  }
+
+  /* Engraved label: condensed caps cut into the plate, white core below the stroke. */
+  .engraved,
+  html[data-theme='enamel'] .eyebrow {
+    font-family: var(--font-plate);
+    font-stretch: 72%;
+    font-size: 10.5px;
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--color-subtle);
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.75);
+  }
+
+  /* Display voice: the panel's own lettering, condensed and heavy. */
+  .plate-title {
+    font-family: var(--font-plate);
+    font-stretch: 78%;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 0.98;
+  }
+
+  html[data-theme='enamel'] .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+    letter-spacing: -0.02em;
+  }
+
+  /* A signal lamp: a lens with an inner glow and a dark rim. */
+  .lamp {
+    --lamp: var(--lamp-white);
+    position: relative;
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--lamp) 38%, color-mix(in oklab, var(--lamp) 70%, #000) 100%);
+    box-shadow:
+      0 0 0 2px #2a312e,
+      0 0 0 3px rgb(255 255 255 / 0.5),
+      0 0 10px 1px color-mix(in oklab, var(--lamp) 60%, transparent);
+    flex-shrink: 0;
+  }
+  .lamp[data-lamp='green'] { --lamp: var(--lamp-green); }
+  .lamp[data-lamp='amber'] { --lamp: var(--lamp-amber); }
+  .lamp[data-lamp='red'] { --lamp: var(--lamp-red); }
+  .lamp[data-lamp='lever'] { --lamp: #5b7cf0; }
+  .lamp[data-lamp='off'] {
+    --lamp: #9aa19a;
+    box-shadow: 0 0 0 2px #2a312e, 0 0 0 3px rgb(255 255 255 / 0.5);
+  }
+  .lamp[data-blink='1'] {
+    animation: lamp-blink 1.1s steps(2, jump-none) infinite;
+  }
+  @keyframes lamp-blink {
+    50% {
+      filter: brightness(0.55) saturate(0.6);
+      box-shadow: 0 0 0 2px #2a312e, 0 0 0 3px rgb(255 255 255 / 0.5);
+    }
+  }
+
+  /* A screw head in the corner of a bezel. */
+  .screw {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 40% 35%, #fbfbf8, #a9aea6 70%);
+    box-shadow: inset 0 0 0 1px rgb(28 35 33 / 0.35);
+    position: relative;
+  }
+  .screw::after {
+    content: '';
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    top: 3px;
+    height: 1px;
+    background: rgb(28 35 33 / 0.55);
+    transform: rotate(var(--screw-rot, 35deg));
+  }
+
+  /* A push-button: the seat's lever. Depresses on press. */
+  .lever-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 6px;
+    font-family: var(--font-plate);
+    font-stretch: 85%;
+    font-weight: 700;
+    font-size: 13.5px;
+    letter-spacing: 0.01em;
+    color: #fff;
+    background: linear-gradient(#3557cc, #2343ad);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 0 0 1px #1a2f7d,
+      0 3px 0 #18296c,
+      0 8px 18px -6px rgb(39 71 184 / 0.55);
+    transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  }
+  .lever-btn:hover {
+    filter: brightness(1.07);
+  }
+  .lever-btn:active {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 0 0 1px #1a2f7d,
+      0 0 0 #18296c,
+      0 3px 8px -4px rgb(39 71 184 / 0.5);
+  }
+  .lever-btn:disabled {
+    filter: grayscale(1) opacity(0.55);
+    transform: none;
+  }
+  .key-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 5px;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--graphite);
+    background: linear-gradient(#fbfbf8, #e9ebe4);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(28 35 33 / 0.22), 0 2px 0 rgb(28 35 33 / 0.18);
+    transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+  }
+  .key-btn:hover {
+    background: linear-gradient(#ffffff, #eff0ea);
+  }
+  .key-btn:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(28 35 33 / 0.22), 0 0 0 rgb(28 35 33 / 0.18);
+  }
+  .key-btn:disabled {
+    opacity: 0.5;
+    transform: none;
+  }
+
+  /* A struck rubber stamp: VERIFIED, RELEASED, VOID. */
+  .stamp {
+    --stamp: var(--color-emerald);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px 1px;
+    border: 2px solid var(--stamp);
+    border-radius: 3px;
+    color: var(--stamp);
+    font-family: var(--font-plate);
+    font-stretch: 70%;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transform: rotate(-2.5deg);
+    mix-blend-mode: multiply;
+    opacity: 0.92;
+    mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgb(0 0 0 / 0.78) 100%);
+  }
+  .stamp[data-tone='red'] { --stamp: var(--color-crimson); }
+  .stamp[data-tone='amber'] { --stamp: var(--color-amber); }
+  .stamp[data-tone='lever'] { --stamp: var(--lever); }
+  .stamp[data-tone='ink'] { --stamp: var(--graphite); }
+
+  /* A sunken well a schematic or a list sits in. */
+  .well {
+    background: var(--enamel-deep);
+    box-shadow: inset 0 1px 2px rgb(28 35 33 / 0.18), inset 0 0 0 1px rgb(28 35 33 / 0.1);
+    border-radius: 6px;
+  }
+
+  /* Text inputs cut into the plate. */
+  .field {
+    height: 36px;
+    width: 100%;
+    padding: 0 11px;
+    border-radius: 5px;
+    background: #fbfbf8;
+    color: var(--graphite);
+    font-size: 13px;
+    box-shadow: inset 0 1px 2px rgb(28 35 33 / 0.12), 0 0 0 1px rgb(28 35 33 / 0.2);
+    outline: none;
+    transition: box-shadow 0.15s;
+  }
+  textarea.field {
+    height: auto;
+    padding: 9px 11px;
+    line-height: 1.45;
+  }
+  .field:focus {
+    box-shadow: inset 0 1px 2px rgb(28 35 33 / 0.12), 0 0 0 2px var(--lever);
+  }
+}

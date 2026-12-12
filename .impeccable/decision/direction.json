@@ -1,0 +1,89 @@
+{
+  "title": "Choose the visual world for One Shipment",
+  "question": "The roll assigned the Signal-Box Route Panel. Keep it, take an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Signal-Box Route Panel",
+      "kicker": "THE ROLL",
+      "lineage": "railway signal-box mimic panels and route-setting consoles",
+      "thesis": "The shipment is a line on an enamel route panel: every leg a track section, every milestone a lamp, every handoff a route set by the party who holds the baton.",
+      "palette": ["#E4E6DF", "#1C2321", "#2E7D4F", "#E0A21B", "#C8362E", "#F4F1E6", "#2747B8"],
+      "materials": ["stove-enamelled panel steel", "engraved white-core labels", "signal lamps with lenses", "printed route schematic"],
+      "viewport": "A full-width route schematic Chakan → JNPT → Suez → Rotterdam → Duisburg drawn as track, the train of lamps lit to the current hour, the baton holder's push-button glowing cobalt; the 3D globe sits in an inset bezel as the 'outside view'.",
+      "risk": "Can read as a railway theme if the schematic is decoration rather than the actual navigation and state model.",
+      "raised": [
+        {"from": "challenger-ticket-wallet", "raise": "States stamp themselves: VERIFIED, RELEASED, VOID are struck onto documents and escrow lines; nothing silently disappears, it cancels."},
+        {"from": "challenger-orienteering", "raise": "One reserved colour: cobalt belongs only to 'your next action', exactly as course purple is reserved for the active leg."},
+        {"from": "challenger-datamatics", "raise": "Every figure is tabular monospace at data density, set in strict columns."}
+      ]
+    },
+    {
+      "id": "model-pick",
+      "label": "Bill of Lading Paper",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "negotiable bills of lading, shipping bills and customs stamps",
+      "thesis": "Every screen is a trade document: ruled boxes, numbered fields, rubber-stamp states.",
+      "palette": ["#F7F5EF", "#14213D", "#1F5FAE", "#B3261E", "#6D4C9F"],
+      "materials": ["ruled form stock", "rubber stamps", "carbon copies"],
+      "viewport": "The shipment record as one master document with linked boxes, stamps and signatures down the margin.",
+      "risk": "The most familiar direction for this category; drifts toward paper/cream defaults."
+    },
+    {
+      "id": "challenger-ticket-wallet",
+      "label": "Jet-Age Ticket Wallet",
+      "verdict": "competitive",
+      "lineage": "airline ticket wallets and coupon books",
+      "thesis": "Each leg is a coupon that tears off in sequence; the wallet shows what remains.",
+      "palette": ["#14254A", "#C8102E", "#FFFFFF", "#5B3A8C"],
+      "materials": ["coupon stock", "carbon numerals", "VOID stamps"],
+      "viewport": "The shipment's legs as a stacked coupon book with the active coupon unfolded.",
+      "case": "Fuses well (legs = coupons) and holds product clarity, but exporters identify less with airline paper than with rail/port operations.",
+      "risk": "Retro-travel novelty if coupons are decoration."
+    },
+    {
+      "id": "challenger-orienteering",
+      "label": "Orienteering Map",
+      "verdict": "competitive",
+      "lineage": "ISOM orienteering maps",
+      "thesis": "Terrain is fixed; the purple course rides over it control to control.",
+      "palette": ["#FFFFFF", "#8A9A3B", "#F2C94C", "#8B5A2B", "#6A1B9A"],
+      "materials": ["contour linework", "course overprint"],
+      "viewport": "The corridor as a course with numbered controls.",
+      "case": "Strong legend discipline; weaker identification for logistics users.",
+      "risk": "Reads as a sports map."
+    },
+    {
+      "id": "challenger-datamatics",
+      "label": "Datamatics Field",
+      "verdict": "declined",
+      "lineage": "black/white data-sublime installations",
+      "palette": ["#000000", "#FFFFFF"],
+      "materials": ["barcode bars", "monospace numerics"],
+      "case": "No colour means no status encoding; operators lose state at a glance.",
+      "kept": "Tabular monospace numerics at data density."
+    },
+    {
+      "id": "challenger-acetate-manual",
+      "label": "Acetate Manual",
+      "verdict": "declined",
+      "lineage": "boxed-software manuals",
+      "palette": ["#F2A900", "#E2582B", "#1E9E6A"],
+      "materials": ["acetate leaves", "tab dividers"],
+      "case": "Reads as documentation, not live operations.",
+      "kept": "Nothing beyond what the ticket wallet already gave."
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code", "toggle": true},
+  "canon": true,
+  "canonCard": {
+    "label": "The category standard",
+    "thesis": "A polished logistics SaaS (Flexport/Linear-grade): neutral grey scale, one blue accent, dense tables and cards.",
+    "palette": ["#FFFFFF", "#0F172A", "#2563EB"],
+    "materials": ["clean grid", "product screenshots"],
+    "viewport": "Sidebar, KPI row, shipment table, map.",
+    "risk": "Indistinguishable from the competition by design."
+  },
+  "steer": true
+}
