@@ -1,18 +1,19 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, animate, motion, useInView, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { ArrowDown, ArrowRight, Camera, Check, FileSearch, Lock, Plug, Send, Sparkles, Stamp } from 'lucide-react';
 
 import { Logo } from '@/components/hud/TopBar';
 import { ParallelCoords, type Brushes } from '@/components/command/Charts';
-import { LampDot, RoutePanel } from '@/components/panel/RoutePanel';
+import { LampDot } from '@/components/panel/RoutePanel';
 import { SeatBadge } from '@/components/panel/kit';
 import { ROLES, SHIPMENT } from '@/data/shipment';
 import { batonAt } from '@/lib/schedule';
 import { PERSONAS } from '@/store/collab';
 import { useSchedule, useShipment } from '@/store/shipment';
 
-const HeroScene = lazy(() => import('./HeroScene'));
+const RunScene = lazy(() => import('./RunScene'));
+const CHAPTERS = 6;
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
@@ -25,40 +26,54 @@ function Reveal({ children, delay = 0, className }: { children: ReactNode; delay
 
 /**
  * The landing page: what One Shipment is, who it serves, and proof that it works, before
- * anyone picks a seat. Every visual on it is the product itself, running live.
+ * anyone picks a seat. It opens on the route at night; scrolling runs the shipment.
  */
 export function Landing({ onEnter, onTour }: { onEnter: () => void; onTour: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ container: scroller });
-  const heroFade = useTransform(scrollYProgress, [0, 0.12], [1, 0]);
-  const heroLift = useTransform(scrollYProgress, [0, 0.12], [0, -80]);
+  const run = useRef<HTMLElement>(null);
+  const { scrollYProgress: runP } = useScroll({ container: scroller, target: run, offset: ['start start', 'end end'] });
+  const [onDark, setOnDark] = useState(true);
+  useMotionValueEvent(runP, 'change', (v) => setOnDark(v < 0.995));
   const nav = [
+    ['The run', 'run'],
     ['Problem', 'problem'],
     ['Who it serves', 'seats'],
     ['Product', 'product'],
-    ['Live', 'live'],
-    ['Principles', 'principles'],
+    ['Command center', 'command'],
   ];
   const go = (id: string) => scroller.current?.querySelector(`#${id}`)?.scrollIntoView({ behavior: 'smooth' });
+  const goChapter = (i: number) => {
+    const el = run.current;
+    const sc = scroller.current;
+    if (!el || !sc) return;
+    const span = el.offsetHeight - sc.clientHeight;
+    sc.scrollTo({ top: el.offsetTop + span * ((i + 0.3) / CHAPTERS), behavior: 'smooth' });
+  };
 
   return (
     <motion.div ref={scroller} className="scroll-quiet fixed inset-0 z-[95] overflow-y-auto bg-[var(--enamel)]" exit={{ opacity: 0, transition: { duration: 0.4 } }}>
-      {/* Nav. */}
-      <header className="sticky top-0 z-20 border-b border-[var(--color-hairline)] bg-[color-mix(in_oklab,var(--enamel)_88%,transparent)] backdrop-blur-md">
+      <header
+        className={clsx(
+          'fixed inset-x-0 top-0 z-30 transition-colors duration-500',
+          onDark ? 'bg-gradient-to-b from-[#111614]/90 to-transparent text-white' : 'border-b border-[var(--color-hairline)] bg-[color-mix(in_oklab,var(--enamel)_88%,transparent)] text-ink backdrop-blur-md',
+        )}
+      >
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-8 max-md:px-4">
-          <div className="flex items-center gap-3">
+          <button onClick={() => scroller.current?.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center gap-3" aria-label="One Shipment, back to top">
             <Logo />
-            <span className="plate-title text-[17px] text-ink">One Shipment</span>
-          </div>
+            <span className="plate-title text-[17px]">One Shipment</span>
+          </button>
           <nav className="flex items-center gap-1 max-lg:hidden" aria-label="Sections">
             {nav.map(([l, id]) => (
-              <button key={id} onClick={() => go(id)} className="h-9 rounded-[5px] px-3 text-[13px] font-medium text-[var(--color-ink-2)] hover:bg-white/60">
+              <button key={id} onClick={() => go(id)} className={clsx('h-9 rounded-[5px] px-3 text-[13px] font-medium', onDark ? 'text-white/70 hover:bg-white/10 hover:text-white' : 'text-[var(--color-ink-2)] hover:bg-white/60')}>
                 {l}
               </button>
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <button onClick={onTour} className="key-btn !h-10 max-sm:hidden">Guided path</button>
+            <button onClick={onTour} className={clsx('h-10 rounded-[5px] px-4 text-[13.5px] font-semibold max-sm:hidden', onDark ? 'text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.25)] hover:bg-white/10' : 'key-btn')}>
+              Guided path
+            </button>
             <button onClick={onEnter} className="lever-btn !h-10">
               Enter workspace <ArrowRight size={15} />
             </button>
@@ -66,51 +81,22 @@ export function Landing({ onEnter, onTour }: { onEnter: () => void; onTour: () =
         </div>
       </header>
 
-      {/* Hero. */}
-      <section className="relative h-[calc(100vh-64px)] min-h-[640px] overflow-hidden">
-        <div className="absolute inset-0">
-          <Suspense fallback={null}>
-            <HeroScene />
-          </Suspense>
-        </div>
-        <motion.div style={{ opacity: heroFade, y: heroLift }} className="pointer-events-none relative mx-auto flex h-full max-w-[1320px] flex-col px-8 pt-12 max-md:px-4 max-md:pt-8">
-          <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE }} className="plate-title max-w-[880px] text-[clamp(44px,6.6vw,104px)] text-ink">
-            Every party on an export, <span className="text-[var(--lever)]">on one record.</span>
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.15, ease: EASE }} className="mt-5 max-w-[560px] text-[16.5px] leading-relaxed text-[var(--color-ink-2)] max-md:text-[15px]">
-            One Shipment is the shared workspace where an Indian exporter, their freight forwarder, customs broker, transporter and driver run one shipment together. Documents are
-            checked by AI before they are filed, each milestone is proven, and each payment releases when its proof lands.
-          </motion.p>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="pointer-events-auto mt-8 flex flex-wrap gap-3">
-            <button onClick={onEnter} className="lever-btn h-12 px-6 text-[15px]">
-              Take a seat <ArrowRight size={17} />
-            </button>
-            <button onClick={() => go('problem')} className="key-btn h-12 px-5 text-[15px]">
-              Why it exists <ArrowDown size={16} />
-            </button>
-          </motion.div>
-          <div className="mt-auto pb-8">
-            <LiveStrip />
-          </div>
-        </motion.div>
-      </section>
+      <RunSection sectionRef={run} root={scroller} progress={runP} onEnter={onEnter} onChapter={goChapter} />
 
       <Problem />
       <Seats onEnter={onEnter} />
       <Product />
-      <Live />
       <CommandTeaser />
       <Principles />
 
-      <section className="bg-[#1c2321] text-white">
-        <div className="mx-auto max-w-[1320px] px-8 py-24 max-md:px-4 max-md:py-16">
+      <section className="relative overflow-hidden bg-[#111614] text-white">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_80%_0%,rgb(79_111_232/0.22),transparent_70%)]" />
+        <div className="relative mx-auto max-w-[1320px] px-8 py-28 max-md:px-4 max-md:py-20">
           <Reveal>
-            <h2 className="plate-title max-w-[900px] text-[clamp(36px,5vw,72px)]">
-              Sit in any seat. <span className="text-[#9fb4ff]">Move the box.</span>
-            </h2>
+            <h2 className="plate-title max-w-[980px] text-[clamp(40px,6vw,92px)]">Sit in any seat. Move the box.</h2>
           </Reveal>
           <Reveal delay={0.1}>
-            <p className="mt-5 max-w-[560px] text-[16px] text-white/70">
+            <p className="mt-6 max-w-[560px] text-[16.5px] leading-relaxed text-white/70">
               The guided path takes about six minutes. Fix a document as the exporter, prove gate-in as the driver, clear customs as the broker, then request, quote and award a service.
             </p>
           </Reveal>
@@ -122,8 +108,12 @@ export function Landing({ onEnter, onTour }: { onEnter: () => void; onTour: () =
               Choose a seat myself
             </button>
           </Reveal>
-          <footer className="mt-24 flex flex-wrap justify-between gap-4 border-t border-white/15 pt-6 text-[12.5px] text-white/50">
-            <span>One Shipment · LogiTHON 2026 · Problem statement 1</span>
+          <footer className="mt-28 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-6 border-t border-white/15 pt-6 text-[12.5px] text-white/50 max-md:grid-cols-1">
+            <div className="flex items-center gap-3 text-white/80">
+              <Logo />
+              <span className="plate-title text-[15px]">One Shipment</span>
+              <span className="text-white/45">LogiTHON 2026 · Problem statement 1</span>
+            </div>
             <span>Every company, person, price and figure in this demo is synthetic.</span>
           </footer>
         </div>
@@ -132,34 +122,252 @@ export function Landing({ onEnter, onTour }: { onEnter: () => void; onTour: () =
   );
 }
 
+/* --- The run: scroll drives the shipment ---------------------------------------------------- */
+
+type Chapter = { rail: string; who: string; title: string; body: string; before: string; proof?: string; inr?: number; usd?: number };
+
+const RUN: Chapter[] = [
+  { rail: 'Overview', who: '', title: '', body: '', before: '' },
+  {
+    rail: 'Book',
+    who: 'Exporter · Chakan, Pune',
+    title: 'Booked in one request.',
+    body: 'The exporter asks three verified forwarders for space on a 40-foot box to Rotterdam. Quotes land side by side; one click awards the booking and opens a task on the forwarder’s desk.',
+    before: 'Quotes arrive by email in five formats, and comparing them takes days.',
+    proof: 'Awarded · RFQ-1003',
+  },
+  {
+    rail: 'Road',
+    who: 'Transporter and driver · Chakan to JNPT',
+    title: 'A photo pays the truck.',
+    body: 'No app to install. The driver opens a link, follows it to Gate 4 at JNPT and confirms arrival with one geo-tagged photo. That photo is the proof.',
+    before: 'The exporter calls the dispatcher, who calls the driver, to ask where the box is.',
+    proof: 'Gate-in verified',
+    inr: 18500,
+  },
+  {
+    rail: 'Customs',
+    who: 'Customs broker · JNPT',
+    title: 'Customs sees clean papers.',
+    body: 'Document X-Ray finds the invoice says 12,400 kg and the packing list 12,850 kg, before anything is filed. Fixed, re-hashed, filed. Customs grants the Let Export Order.',
+    before: 'Customs finds the gap. The box misses its vessel and demurrage starts.',
+    proof: 'LEO granted',
+    inr: 14200,
+  },
+  {
+    rail: 'Sea',
+    who: 'Forwarder and shipping line · JNPT to Suez',
+    title: 'Every seat sees the sea.',
+    body: 'Loaded on board; the e-BL is issued on the record. When the Red Sea lane turns amber, every seat sees it at the same moment, with reroutes priced in days and dollars.',
+    before: 'Disruption news arrives as a forwarded WhatsApp message.',
+    proof: 'Loaded on board',
+    usd: 2140,
+  },
+  {
+    rail: 'Paid',
+    who: 'Exporter and banks · Rotterdam to Duisburg',
+    title: 'Paid on the record.',
+    body: 'The e-BL and reconciled documents reach the buyer’s bank in minutes, and the letter of credit pays. Every lamp on the line is green, and every party was paid on its own proof.',
+    before: 'Paper originals travel by courier, and any discrepancy holds the payment.',
+    proof: 'LC presented',
+    usd: 186420,
+  },
+];
+
+function RunSection({
+  sectionRef,
+  root,
+  progress,
+  onEnter,
+  onChapter,
+}: {
+  sectionRef: React.RefObject<HTMLElement | null>;
+  root: React.RefObject<HTMLDivElement | null>;
+  progress: MotionValue<number>;
+  onEnter: () => void;
+  onChapter: (i: number) => void;
+}) {
+  const [ch, setCh] = useState(0);
+  useMotionValueEvent(progress, 'change', (v) => setCh(Math.min(CHAPTERS - 1, Math.floor(Math.min(Math.max(v, 0), 0.9999) * CHAPTERS))));
+  const inView = useInView(sectionRef, { root, margin: '0px 0px 0px 0px' });
+  const heroOpacity = useTransform(progress, [0, 0.07], [1, 0]);
+  const heroY = useTransform(progress, [0, 0.07], [0, -60]);
+  const bar = useTransform(progress, [0, 1], ['0%', '100%']);
+  const inr = RUN.slice(0, ch + 1).reduce((a, c) => a + (c.inr ?? 0), 0);
+  const usd = RUN.slice(0, ch + 1).reduce((a, c) => a + (c.usd ?? 0), 0);
+  const c = RUN[ch];
+
+  return (
+    <section ref={sectionRef} id="run" className="relative bg-[#111614] text-white" style={{ height: `${CHAPTERS * 100 + 40}vh` }}>
+      <div className="sticky top-0 h-[100dvh] overflow-hidden">
+        <div className="absolute inset-0">
+          <Suspense fallback={<div className="h-full w-full bg-[#111614]" />}>
+            <RunScene progress={progress} active={inView} />
+          </Suspense>
+        </div>
+
+        {/* Hero copy, chapter 0. */}
+        <motion.div style={{ opacity: heroOpacity, y: heroY }} className="pointer-events-none absolute inset-0 z-10 mx-auto flex max-w-[1320px] flex-col px-8 pt-[18vh] max-md:px-4 max-md:pt-24">
+          <h1 className="plate-title max-w-[760px] text-[clamp(44px,6.4vw,100px)] leading-[0.98]">
+            {['Every', 'party', 'on', 'an', 'export,', 'on', 'one', 'record.'].map((w, i) => (
+              <motion.span key={i} className="inline-block whitespace-pre" initial={{ opacity: 0, y: 28, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.9, delay: 0.15 + i * 0.06, ease: EASE }}>
+                {w + ' '}
+              </motion.span>
+            ))}
+          </h1>
+          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.7, ease: EASE }} className="mt-6 max-w-[520px] text-[17px] leading-relaxed text-white/72 max-md:text-[15px]">
+            The shared workspace where an Indian exporter, their forwarder, customs broker, transporter and driver run one shipment together. Documents are checked before they are filed, and each party is paid the moment it proves its step.
+          </motion.p>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.95 }} className="pointer-events-auto mt-9 flex flex-wrap gap-3">
+            <button onClick={onEnter} className="lever-btn h-12 px-6 text-[15px]">
+              Take a seat <ArrowRight size={17} />
+            </button>
+            <button onClick={() => onChapter(1)} className="h-12 rounded-[5px] px-5 text-[15px] font-semibold text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.28)] hover:bg-white/10">
+              Run the shipment <ArrowDown size={16} className="ml-1 inline" />
+            </button>
+          </motion.div>
+          <div className="mt-auto pb-24 max-md:pb-8">
+            <LiveStrip />
+          </div>
+        </motion.div>
+
+        {/* Signal rail: where the run is. */}
+        <ol className={clsx("absolute top-1/2 left-8 z-10 hidden -translate-y-1/2 flex-col gap-1 transition-opacity duration-500 xl:flex", ch === 0 && "pointer-events-none opacity-0")} aria-label="Chapters of the run">
+          {RUN.map((r, i) => (
+            <li key={r.rail}>
+              <button onClick={() => onChapter(i)} aria-current={i === ch ? 'step' : undefined} className="group flex h-9 items-center gap-3 rounded-[5px] pr-3 pl-1 text-[13px] font-medium">
+                <span className={clsx('h-2.5 w-2.5 rounded-full transition-all duration-500', i < ch || ch === CHAPTERS - 1 ? 'bg-[#2FA866] shadow-[0_0_10px_#2FA866]' : i === ch ? 'bg-[#5b7cff] shadow-[0_0_12px_#5b7cff]' : 'bg-white/20')} />
+                <span className={clsx('transition-colors', i === ch ? 'text-white' : 'text-white/45 group-hover:text-white/80')}>{r.rail}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+
+        {/* Chapter card. */}
+        <div className="pointer-events-none absolute inset-0 z-10 mx-auto flex max-w-[1320px] items-center justify-end px-8 max-md:items-end max-md:px-3 max-md:pb-20">
+          <AnimatePresence mode="wait">
+            {ch > 0 && (
+              <motion.article
+                key={ch}
+                initial={{ opacity: 0, y: 26, filter: 'blur(6px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -18, filter: 'blur(6px)' }}
+                transition={{ duration: 0.55, ease: EASE }}
+                className="pointer-events-auto w-[440px] max-w-full rounded-[12px] bg-[#161d1a]/82 p-7 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.8),inset_0_0_0_1px_rgb(255_255_255/0.08)] backdrop-blur-xl max-md:p-5"
+              >
+                <div className="flex items-center gap-2 text-[12.5px] text-white/55">
+                  <span className="h-2 w-2 rounded-full bg-[#5b7cff] shadow-[0_0_10px_#5b7cff]" />
+                  {c.who}
+                </div>
+                <h2 className="plate-title mt-3 text-[clamp(28px,2.8vw,40px)] leading-[1.02]">{c.title}</h2>
+                <p className="mt-3 text-[15px] leading-relaxed text-white/75 max-md:text-[14px]">{c.body}</p>
+                {ch === 3 && <MiniXray />}
+                <div className="mt-5 flex gap-2.5 border-t border-white/10 pt-4 text-[13px] leading-snug text-white/55">
+                  <span className="mt-1 h-2 w-2 flex-none rounded-full bg-[#d63a2f]" />
+                  <span>
+                    <span className="font-semibold text-white/75">Today: </span>
+                    {c.before}
+                  </span>
+                </div>
+                {c.proof && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                    <motion.span initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 380, damping: 18 }} className="rounded-[4px] px-2.5 py-1 text-[11.5px] font-bold tracking-wide text-[#4fd08a] uppercase shadow-[inset_0_0_0_1.5px_#4fd08a]">
+                      {c.proof}
+                    </motion.span>
+                    {(c.inr || c.usd) && (
+                      <span className="num text-[14px] font-semibold text-white">
+                        {c.inr ? `₹${c.inr.toLocaleString('en-IN')}` : `$${c.usd!.toLocaleString('en-US')}`} released
+                      </span>
+                    )}
+                  </div>
+                )}
+              </motion.article>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Ledger and progress. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
+          <div className="mx-auto flex max-w-[1320px] items-end justify-end gap-6 px-8 pb-6 max-md:justify-between max-md:px-4 max-md:pb-4">
+            <motion.div animate={{ opacity: ch > 0 ? 1 : 0 }} className="flex gap-6 text-right max-md:text-left">
+              <div>
+                <div className="text-[11px] text-white/45">Released in INR</div>
+                <Count value={inr} prefix="₹" locale="en-IN" />
+              </div>
+              <div>
+                <div className="text-[11px] text-white/45">Released in USD</div>
+                <Count value={usd} prefix="$" locale="en-US" />
+              </div>
+            </motion.div>
+          </div>
+          <div className="h-[2px] bg-white/8">
+            <motion.div style={{ width: bar }} className="h-full bg-gradient-to-r from-[#2FA866] to-[#5b7cff]" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MiniXray() {
+  const [fixed, setFixed] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setFixed(true), 1300);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="mt-4 overflow-hidden rounded-[6px] text-[12.5px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]">
+      {[
+        ['Invoice', fixed ? '12,850 kg' : '12,400 kg', !fixed],
+        ['Packing list', '12,850 kg', false],
+      ].map(([k, val, bad]) => (
+        <div key={String(k)} className={clsx('flex justify-between px-3 py-2 transition-colors duration-500', bad ? 'bg-[#d63a2f]/20' : 'bg-white/[0.03]')}>
+          <span className="text-white/55">{k} · gross weight</span>
+          <span className={clsx('num font-semibold', bad ? 'text-[#ff8a80]' : 'text-white')}>{val}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Count({ value, prefix, locale }: { value: number; prefix: string; locale: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const last = useRef(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ctl = animate(last.current, value, {
+      duration: 1.1,
+      ease: EASE,
+      onUpdate: (v) => void (el.textContent = prefix + Math.round(v).toLocaleString(locale)),
+    });
+    last.current = value;
+    return () => ctl.stop();
+  }, [value, prefix, locale]);
+  return <span ref={ref} className="num block text-[22px] font-semibold text-white max-md:text-[17px]">{prefix}0</span>;
+}
+
 function LiveStrip() {
   const schedule = useSchedule();
   const nowH = useShipment((s) => s.nowH);
   const b = batonAt(schedule, nowH, nowH);
   return (
-    <div className="pointer-events-auto inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[6px] bg-[var(--plate-hi)]/90 px-4 py-2.5 text-[13px] shadow-[var(--hud-glass-lift)] backdrop-blur">
+    <div className="pointer-events-auto inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[6px] bg-[#161d1a]/90 px-4 py-2.5 text-[13px] text-white/70 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] backdrop-blur">
       <LampDot state="lever" blink />
-      <span className="num font-semibold text-ink">{SHIPMENT.id}</span>
-      <span className="text-muted">Chakan → Duisburg</span>
-      <span className="text-[var(--color-ink-2)]">
-        Baton with the <strong className="font-semibold">{ROLES[b.role].label}</strong>: {b.task.toLowerCase()}
+      <span className="num font-semibold text-white">{SHIPMENT.id}</span>
+      <span>Chakan → Duisburg</span>
+      <span>
+        Baton with the <strong className="font-semibold text-white">{ROLES[b.role].label}</strong>: {b.task.toLowerCase()}
       </span>
-      <span className="engraved !text-[9.5px]">live</span>
     </div>
   );
 }
 
-function SectionHead({ id, kicker, title, body }: { id: string; kicker: string; title: ReactNode; body: ReactNode }) {
+function SectionHead({ id, title, body }: { id: string; title: ReactNode; body: ReactNode }) {
   return (
-    <div id={id} className="scroll-mt-20">
+    <div id={id} className="scroll-mt-24">
       <Reveal>
-        <div className="flex items-center gap-3">
-          <span className="num text-[13px] text-[var(--lever)]">{kicker}</span>
-          <span className="h-px w-16 bg-[var(--color-hairline)]" />
-        </div>
-      </Reveal>
-      <Reveal delay={0.05}>
-        <h2 className="plate-title mt-4 max-w-[920px] text-[clamp(34px,4.4vw,64px)] text-ink">{title}</h2>
+        <h2 className="plate-title max-w-[920px] text-[clamp(34px,4.4vw,64px)] text-ink">{title}</h2>
       </Reveal>
       <Reveal delay={0.1}>
         <p className="mt-5 max-w-[640px] text-[16px] leading-relaxed text-[var(--color-ink-2)]">{body}</p>
@@ -190,7 +398,6 @@ function Problem() {
     <section className="mx-auto max-w-[1320px] px-8 py-28 max-md:px-4 max-md:py-16">
       <SectionHead
         id="problem"
-        kicker="01 · The problem"
         title={
           <>
             One container. A dozen companies. <span className="text-[var(--color-subtle)]">No shared truth.</span>
@@ -286,7 +493,6 @@ function Seats({ onEnter }: { onEnter: () => void }) {
       <div className="mx-auto max-w-[1320px] px-8 py-28 max-md:px-4 max-md:py-16">
         <SectionHead
           id="seats"
-          kicker="02 · Who it serves"
           title={
             <>
               A bridge, not a broker. <span className="text-[var(--color-subtle)]">Five seats at one table.</span>
@@ -349,7 +555,6 @@ function Product() {
     <section className="mx-auto max-w-[1320px] px-8 py-28 max-md:px-4 max-md:py-16">
       <SectionHead
         id="product"
-        kicker="03 · What it does"
         title={
           <>
             Six things that used to take a phone call. <span className="text-[var(--color-subtle)]">Now they take a lamp.</span>
@@ -366,8 +571,7 @@ function Product() {
                   <span className={clsx('grid h-10 w-10 place-items-center rounded-[6px] transition-colors', active === i ? 'bg-[var(--lever)] text-white' : 'bg-[var(--enamel-deep)] text-muted')}>
                     <f.icon size={18} />
                   </span>
-                  <span className="num text-[13px] text-subtle">0{i + 1}</span>
-                </div>
+                                  </div>
                 <h3 className="plate-title mt-4 text-[34px] text-ink">{f.title}</h3>
                 <p className="mt-3 max-w-[460px] text-[15.5px] leading-relaxed text-[var(--color-ink-2)]">{f.body}</p>
                 <div className="mt-6 lg:hidden">
@@ -584,38 +788,6 @@ function ConnectVisual() {
   );
 }
 
-/* --- Live ------------------------------------------------------------------------------------------ */
-
-function Live() {
-  return (
-    <section className="border-y border-[var(--color-hairline)] bg-[var(--enamel-deep)]">
-      <div className="mx-auto max-w-[1320px] px-8 py-28 max-md:px-4 max-md:py-16">
-        <SectionHead
-          id="live"
-          kicker="04 · Live, not a mock-up"
-          title={
-            <>
-              This is the shipment, <span className="text-[var(--color-subtle)]">right now.</span>
-            </>
-          }
-          body="The route below is drawn from the same schedule the workspace runs on. Every seat sees this panel; only the lamps that are theirs turn blue."
-        />
-        <Reveal delay={0.1}>
-          <div className="glass relative mt-12 overflow-x-auto rounded-[10px] px-6 py-6">
-            <span className="screw absolute top-3 left-3" />
-            <span className="screw absolute top-3 right-3" />
-            <span className="screw absolute bottom-3 left-3" />
-            <span className="screw absolute right-3 bottom-3" />
-            <div className="min-w-[880px]">
-              <RoutePanel role="exporter" />
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 function CommandTeaser() {
   const [brushes, setBrushes] = useState<Brushes>({});
   const [sel, setSel] = useState<string | null>(null);
@@ -623,7 +795,6 @@ function CommandTeaser() {
     <section className="mx-auto max-w-[1320px] px-8 py-28 max-md:px-4 max-md:py-16">
       <SectionHead
         id="command"
-        kicker="05 · Command center"
         title={
           <>
             Every shipment on one board. <span className="text-[var(--color-subtle)]">Try it: drag an axis.</span>
@@ -653,12 +824,12 @@ function Principles() {
   return (
     <section className="bg-[var(--enamel-deep)]">
       <div className="mx-auto max-w-[1320px] px-8 py-28 max-md:px-4 max-md:py-16">
-        <SectionHead id="principles" kicker="06 · Principles" title="What the platform will not do." body="Five rules the product is built around, from the AI to the payments." />
+        <SectionHead id="principles" title="What the platform will not do." body="Five rules the product is built around, from the AI to the payments." />
         <ol className="mt-12 grid grid-cols-5 gap-px overflow-hidden rounded-[10px] bg-[var(--color-hairline)] shadow-[0_0_0_1px_var(--color-hairline)] max-xl:grid-cols-2 max-md:grid-cols-1">
           {items.map(([t, b], i) => (
             <Reveal key={t} delay={i * 0.06} className="h-full">
               <li className="h-full bg-[var(--plate)] p-6">
-                <span className="num text-[13px] text-[var(--lever)]">0{i + 1}</span>
+                <LampDot state="green" />
                 <div className="mt-6 text-[17px] font-semibold text-ink">{t}</div>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{b}</p>
               </li>

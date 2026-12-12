@@ -125,7 +125,7 @@ Selection and brushes are lifted into `CommandPage`, so every chart responds to 
 
 | Scene | File | Notes |
 | --- | --- | --- |
-| Landing hero | `components/landing/HeroScene.tsx` | Tube track on a Catmull-Rom curve, an instanced packet stream between the stations and the record hub, stepped-blink lamps, ContactShadows, Bloom. `frameloop="demand"` under reduced motion. |
+| Landing run | `components/landing/RunScene.tsx` | One sticky canvas for a 640vh section. Scroll progress (a motion value read inside `useFrame`) picks the chapter. The box moves along a Catmull-Rom track, the camera blends between per-chapter shots, and the lamps change state. Bloom and vignette. Rendering stops when the section is off screen. |
 | Risk terrain | `components/command/LaneTerrain.tsx` | Damped bar heights, emissive lamp colours, Bloom, OrbitControls without wheel zoom so the page still scrolls. |
 | Globe | `components/globe/*` | Photoreal NASA imagery, never unmounted; its frameloop pauses when not visible. |
 | Live views | `components/live/*` | Street-level port and highway scenes, instanced vehicles and containers. |

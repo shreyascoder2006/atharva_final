@@ -21,7 +21,7 @@ The shared workspace where an Indian exporter, their freight forwarder, customs 
 
 <br />
 
-![Landing page: a WebGL model of the Chakan to Duisburg route, five stations linked to one floating shipment record](docs/images/landing-hero.png)
+![Landing page: the Chakan to Duisburg route as a signal-box model at night, five stations linked to one floating shipment record](docs/images/landing-hero.jpg)
 
 ---
 
@@ -89,7 +89,7 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 
 | Area | What it does |
 | --- | --- |
-| **Landing page** | WebGL hero (React Three Fiber, bloom): the route as a physical model with packets flowing between each party and one floating record. Scroll story: an interactive before/after network, the five seats, a sticky six-feature tour with live mini-demos, the live route panel and a brushable chart. |
+| **Landing page** | A scroll-driven WebGL run (React Three Fiber, bloom, vignette): the page opens on the route at night, and scrolling moves the container through five chapters (book, road, customs, sea, paid). The camera follows the party who acts, lamps turn from blue to green, and an escrow ledger counts up. After the run come an interactive before-and-after network, the five seats, a sticky feature tour with live mini-demos and a brushable chart. |
 | **Seat sign-in and guided path** | Five personas. The judges' guided path walks seven real steps across every seat, and each step ticks off only when the record shows it happened. |
 | **Route panel (home for each seat)** | A signal-box schematic of the shipment, drawn from the schedule engine. Lamps per milestone: green done, blue yours, white next, amber risk, red blocked. "Your lever" holds the seat's next action, escrow stamp and KPIs. |
 | **Command center** | A 3D **risk terrain** (14 shipments × 14 days, orbitable, bloom-lit), **parallel coordinates** across six dimensions with axis brushing, a **money Sankey** from the buyer's LC through escrow to each party, a partner **radar**, live counters and the event log. All views share one selection. |
@@ -106,7 +106,7 @@ One Shipment is a **bridge, not a broker**. It moves no cargo and takes no cut o
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/landing-problem.png" alt="Problem section: eight parties meshed by email and WhatsApp collapse onto one record" /><br /><sub><b>Landing.</b> Toggle between today's mesh and the hub.</sub></td>
+<td width="50%"><img src="docs/images/landing-run.jpg" alt="The run at the customs chapter: JNPT lamp lit, Document X-Ray reconciling weights, LEO granted" /><br /><sub><b>Landing.</b> Scroll runs the shipment; customs chapter.</sub></td>
 <td width="50%"><img src="docs/images/landing-feature.png" alt="Sticky feature tour: proof-gated escrow releasing step by step" /><br /><sub><b>Landing.</b> Sticky feature tour with live mini-demos.</sub></td>
 </tr>
 <tr>
@@ -214,7 +214,7 @@ The autopilot's free-text parser calls Claude on the server when `ANTHROPIC_API_
 src/
   App.tsx                 shell, routing, landing → sign-in → workspace
   components/
-    landing/              Landing page and the WebGL HeroScene
+    landing/              Landing page and the scroll-driven WebGL RunScene
     command/              LaneTerrain (3D), ParallelCoords, Radar, MoneySankey
     panel/                RoutePanel, SignIn, GuidedPath, kit, SharedDocs, ErpImport
     pages/                Desk, Command, Requests, Shipments, Documents, Partners, Comms, Money, Connections

@@ -85,11 +85,11 @@ Do not use:
 
 ## Landing and command center
 
-- **Landing:** this surface persuades. The hero is a WebGL model of the route on the enamel ground, fogged to the page colour so it bleeds into the paper.
+- **Landing:** this surface persuades. It opens on a night run: the route as a signal-box model on graphite, where lamps are the only light. Scroll is the throttle. Each chapter moves the box to the next station, swings the camera to the party who acts, and turns its lamp from blue to green; a ledger counts the escrow released. After the run, the page turns to enamel daylight.
   - Stations are plinths with lamps; the single cobalt object is the shipment container.
   - Packets travel on dashed curves from every station to one floating record slab.
-  - Under reduced motion the scene renders once (`frameloop="demand"`).
-  - Sections follow one argument: the problem (a mesh you can collapse into a hub), the five seats, the product as a sticky tour with live mini-demos, the live route panel, the command center teaser, then the principles.
+  - Under reduced motion, packets and blinking stop and the camera cuts between shots instead of easing.
+  - Sections follow one argument: the problem (a mesh you can collapse into a hub), the five seats, the product as a sticky tour with live mini-demos, the command center teaser, then the principles.
 - **Command center:** this surface is for operating. It is the one dark well in the enamel world (`#161c1a`), as a signal box's diagram board would be.
   - Lamp colours keep their meanings on the dark ground and bloom only when selected or at risk.
   - Charts share one selection.
