@@ -21,7 +21,7 @@ import { buildReport, documentReply, reportModelFor } from './report/build';
 import { renderMoreOptions } from './report/message';
 import { partnerCard, type ReportModel } from './report/model';
 import { MemoryStateStore, type SenderState, type StateStore } from './state';
-import { clip, LIMITS, type Incoming, type Reply } from './types';
+import { ANSWER_HINT, clip, LIMITS, type Incoming, type Reply } from './types';
 import { CMD_PREFIX } from './transport/cloudApi';
 
 export const MAX_INPUT_CHARS = 2000;
@@ -70,7 +70,7 @@ export function askReply(spec: AskSpec, n: number, total: number): Reply {
   const head = total > 1 ? `*Question ${n} of ${total}*` : '*One question*';
   const hints = spec.chips.length > 0 && spec.chips.length <= LIMITS.maxButtons ? spec.chips.filter((c) => c.hint).map((c) => `• ${c.label}: ${c.hint}`) : [];
   const example = spec.key === 'readyIncoterm' ? ['You can type both, for example: _FOB, ready 15 Jan_.'] : [];
-  const how = spec.chips.length ? 'Tap an option or type your answer.' : 'Type your answer.';
+  const how = spec.chips.length ? ANSWER_HINT.tap : 'Type your answer.';
   const skip = spec.skippable ? ' Type *skip* to leave it open, or *report* to skip the rest.' : '';
   const body = [head, spec.text, ...hints, ...example, `${how}${skip}`].join('\n');
   if (!spec.chips.length) return text(body);

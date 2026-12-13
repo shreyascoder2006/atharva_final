@@ -4,6 +4,19 @@ Notable changes to One Shipment, newest first. Commit hashes refer to `main` on 
 
 ## 2026-12-13
 
+### WhatsApp bot over Baileys (live test)
+- **`npm run bot:baileys`:** the bot runs as a linked device on an ordinary WhatsApp account through [Baileys](https://github.com/WhiskeySockets/Baileys) 7.2.1. It needs no Meta app, webhook or public URL. Link it by scanning the QR on `http://127.0.0.1:8787/link`, which is served to localhost only. Unofficial and against WhatsApp's terms, so it is for testing; the Cloud API stays the production path.
+- **Live:** linked to a personal number, it answered the owner's "Message yourself" chat and then another phone.
+- **Who it answers:**
+  - `BOT_ALLOWED_SENDERS` lists numbers, or `*` for anyone; with neither it refuses to start.
+  - Never groups, status, broadcasts or channels, and never your own messages outside "Message yourself".
+  - It stays out of a chat for 30 minutes after you write in it yourself.
+  - It sends only to chats that have just written, and registers each reply's id so it never answers itself.
+- **Questions as numbered options:** WhatsApp does not show buttons from a linked device. Replies "1", "2"… pick the option.
+- **History:** keeps only the first history sync Baileys needs for its phone-number-to-LID mappings, plus contact names. Nothing in it is read or stored.
+- **Privacy:** no read receipts and never shown online. The session folder `bot/.baileys-auth/` is gitignored. `BOT_DEBUG_INBOUND=1` logs the shape of each message, with no numbers or text.
+- 28 new tests (348 total).
+
 ### WhatsApp bot
 - **[`bot/`](docs/whatsapp-bot.md):** an exporter sends one WhatsApp message.
   - The bot acknowledges within two seconds.

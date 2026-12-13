@@ -9,7 +9,7 @@
 export type Source = 'text' | 'button' | 'voice' | 'document';
 
 export interface Incoming {
-  /** The sender's WhatsApp number (wa_id), digits only. */
+  /** The sender's WhatsApp number (wa_id), digits only. On Baileys, when WhatsApp hides the number, its LID (also digits). */
   from: string;
   text: string;
   source: Source;
@@ -50,6 +50,15 @@ export const LIMITS = {
   listRowDescriptionChars: 72,
   maxListRows: 10,
   captionChars: 1024,
+} as const;
+
+/**
+ * How a question says to answer. Transports that draw buttons use `tap`; text-only
+ * transports (Baileys) swap it for `number` and list the options as numbered lines.
+ */
+export const ANSWER_HINT = {
+  tap: 'Tap an option or type your answer.',
+  number: 'Reply with a number, or type your answer.',
 } as const;
 
 export const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1)}…`);

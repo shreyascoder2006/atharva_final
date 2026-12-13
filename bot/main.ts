@@ -3,6 +3,8 @@
  *
  *   npm run bot:dev     mock transport: a local CLI (type messages) plus POST /dev/simulate
  *   npm run bot:start   WhatsApp Cloud API webhook (falls back to the mock without the WhatsApp values)
+ *   npm run bot:baileys WhatsApp through Baileys, as a linked device (unofficial; testing only).
+ *                       Needs BOT_ALLOWED_SENDERS (numbers, or * for anyone); link it at http://127.0.0.1:8787/link
  *
  * Loads .env from the repo root. Nothing here prints a key: only which values are missing.
  */
@@ -18,6 +20,7 @@ import { createLogger } from './log';
 import { createPipeline } from './pipeline';
 import { createServer } from './server';
 import { MemoryStateStore } from './state';
+import { BaileysTransport, connectBaileys, type BaileysLink } from './transport/baileys';
 import { CloudApiTransport } from './transport/cloudApi';
 import { MockTransport, sweepOldPdfs } from './transport/mock';
 import type { Transport } from './transport/types';
@@ -30,15 +33,29 @@ const envFile = path.join(REPO_DIR, '.env');
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
 const args = new Set(process.argv.slice(2));
-const want = args.has('--cloud') ? 'cloud' : args.has('--mock') ? 'mock' : process.env.BOT_TRANSPORT === 'cloud' ? 'cloud' : 'mock';
+const fromEnv = process.env.BOT_TRANSPORT === 'cloud' || process.env.BOT_TRANSPORT === 'baileys' ? process.env.BOT_TRANSPORT : 'mock';
+const want = args.has('--baileys') ? 'baileys' : args.has('--cloud') ? 'cloud' : args.has('--mock') ? 'mock' : fromEnv;
 const config = readConfig(process.env, want);
 const log = createLogger({ production: config.production });
+
+if (config.transport === 'baileys' && config.allowedSenders !== 'anyone' && !config.allowedSenders.length) {
+  // A linked device sees every chat on the account: answering everyone must be asked for (BOT_ALLOWED_SENDERS=*), never a default.
+  log.error('baileys_needs_allowed_senders', { fix: 'set BOT_ALLOWED_SENDERS in .env: numbers with country code, comma-separated, or * for anyone' });
+  process.exit(1);
+}
+if (config.transport === 'baileys' && config.allowedSenders === 'anyone')
+  log.warn('baileys_answers_anyone', { note: 'anyone who messages this account directly gets bot replies; groups, status and chats you are writing in are left alone' });
 
 if (want === 'cloud' && config.transport === 'mock') log.warn('whatsapp_values_missing_running_mock', { missing: missingWhatsAppKeys().join(',') });
 if (config.transport === 'cloud' && !process.env.APP_URL) log.warn('app_url_missing', { using: config.appUrl });
 
 const mockEcho = args.has('--cli') ? (text: string) => console.log(`\n${text.split('\n').map((l) => `  bot │ ${l}`).join('\n')}`) : undefined;
-const transport: Transport = config.transport === 'cloud' && config.whatsapp ? new CloudApiTransport(config.whatsapp) : new MockTransport({ outDir: config.outDir, echo: mockEcho });
+const transport: Transport =
+  config.transport === 'baileys'
+    ? new BaileysTransport({ allowed: config.allowedSenders === 'anyone' ? 'anyone' : new Set(config.allowedSenders) })
+    : config.transport === 'cloud' && config.whatsapp
+      ? new CloudApiTransport(config.whatsapp)
+      : new MockTransport({ outDir: config.outDir, echo: mockEcho });
 
 const runLog = args.has('--cli') ? createLogger({ production: true, quiet: true }) : log;
 // Claude is optional: without ANTHROPIC_API_KEY or an `ant auth login` profile the calls fail fast,
@@ -55,11 +72,16 @@ if (transport.name === 'mock') {
   setInterval(() => sweepOldPdfs(config.outDir), 3_600_000).unref();
 }
 
+let link: BaileysLink | undefined;
+if (transport instanceof BaileysTransport) link = await connectBaileys({ transport, authDir: config.baileysAuthDir, onIncoming: (m) => dispatcher.receive(m), log, debug: process.env.BOT_DEBUG_INBOUND === '1' });
+
 const host = process.env.BOT_HOST || (transport.name === 'cloud' ? '0.0.0.0' : '127.0.0.1');
-const server = createServer({ config, dispatcher, transport, log });
+const answers = config.allowedSenders === 'anyone' ? 'anyone' : config.allowedSenders.length;
+const server = createServer({ config, dispatcher, transport, log, link, allowedCount: answers });
 
 async function shutdown(code = 0) {
   server.close();
+  await link?.stop();
   await dispatcher.idle();
   process.exit(code);
 }
@@ -88,6 +110,7 @@ if (args.has('--cli') && !process.stdin.isTTY) {
 server.listen(config.port, host, () => {
   log.info('listening', { transport: transport.name, host, port: config.port, claude: config.claude, production: config.production });
   if (transport.name === 'mock') log.info('mock_output', { dir: path.relative(REPO_DIR, config.outDir) });
+  if (link) log.info('link_page', { url: `http://127.0.0.1:${config.port}/link`, allowed: answers });
 });
 
 if (args.has('--cli')) {

@@ -48,3 +48,5 @@ __pycache__/
 
 # WhatsApp bot: mock transcripts and PDFs (bot/out), and anything else it writes locally.
 bot/out/
+# Baileys linked-device session: full access to the linked WhatsApp account. Never commit.
+bot/.baileys-auth/

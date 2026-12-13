@@ -141,7 +141,7 @@ describe('CloudApiTransport', () => {
 });
 
 describe('the webhook over HTTP', () => {
-  const config: BotConfig = { transport: 'cloud', port: 0, appUrl: 'https://app.oneshipment.example', production: true, whatsapp: WA, claude: false, outDir: '' };
+  const config: BotConfig = { transport: 'cloud', port: 0, appUrl: 'https://app.oneshipment.example', production: true, whatsapp: WA, claude: false, outDir: '', allowedSenders: [], baileysAuthDir: '' };
 
   async function serve(pipeline: PipelineLike) {
     const sent: { to: string; reply: Reply }[] = [];
@@ -201,7 +201,7 @@ describe('the dev simulator (mock transport only)', () => {
   it('round-trips a message and returns the replies', async () => {
     const transport = new MockTransport({ outDir: null });
     const dispatcher = createDispatcher({ pipeline: { handleIncoming: async (m) => [{ type: 'text', text: `echo: ${m.text}` }] }, transport, dedupe: new Dedupe(), log: silentLogger });
-    const server = createServer({ config: { transport: 'mock', port: 0, appUrl: '', production: false, whatsapp: null, claude: false, outDir: '' }, dispatcher, transport, log: silentLogger });
+    const server = createServer({ config: { transport: 'mock', port: 0, appUrl: '', production: false, whatsapp: null, claude: false, outDir: '', allowedSenders: [], baileysAuthDir: '' }, dispatcher, transport, log: silentLogger });
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     try {
