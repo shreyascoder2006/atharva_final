@@ -24,9 +24,9 @@ export interface GazPlace {
 }
 
 export const PLACES: GazPlace[] = [
-  { key: 'rajkot', name: 'Rajkot', aliases: ['rajkot'], region: 'Gujarat', regionCode: 'IN-GJ', country: 'IN', kind: 'city', locode: 'INRAJ' },
-  { key: 'ahmedabad', name: 'Ahmedabad', aliases: ['ahmedabad'], region: 'Gujarat', regionCode: 'IN-GJ', country: 'IN', kind: 'city', locode: 'INAMD' },
-  { key: 'pune', name: 'Pune', aliases: ['pune'], region: 'Maharashtra', regionCode: 'IN-MH', country: 'IN', kind: 'city', locode: 'INPNQ' },
+  { key: 'rajkot', name: 'Rajkot', aliases: ['rajkot'], region: 'Gujarat', regionCode: 'IN-GJ', country: 'IN', kind: 'city', locode: 'INRAJ', gateway: 'INMUN' },
+  { key: 'ahmedabad', name: 'Ahmedabad', aliases: ['ahmedabad'], region: 'Gujarat', regionCode: 'IN-GJ', country: 'IN', kind: 'city', locode: 'INAMD', gateway: 'INMUN' },
+  { key: 'pune', name: 'Pune', aliases: ['pune'], region: 'Maharashtra', regionCode: 'IN-MH', country: 'IN', kind: 'city', locode: 'INPNQ', gateway: 'INNSA' },
   { key: 'jaipur', name: 'Jaipur', aliases: ['jaipur'], region: 'Rajasthan', regionCode: 'IN-RJ', country: 'IN', kind: 'city', locode: 'INJAI', gateway: 'INMUN' },
   { key: 'ludhiana', name: 'Ludhiana', aliases: ['ludhiana'], region: 'Punjab', regionCode: 'IN-PB', country: 'IN', kind: 'city', locode: 'INLUH', gateway: 'INMUN' },
   { key: 'hyderabad', name: 'Hyderabad', aliases: ['hyderabad'], region: 'Telangana', regionCode: 'IN-TG', country: 'IN', kind: 'city', locode: 'INHYD', gateway: 'INNSA' },

@@ -16,7 +16,10 @@
     "smoke:autopilot": "node scripts/autopilot-smoke.cjs",
     "gen:dots": "node scripts/gen-globe-dots.mjs",
     "gen:land": "node scripts/gen-land-paths.mjs",
-    "export:data": "node scripts/export-synthetic-data.mjs"
+    "export:data": "node scripts/export-synthetic-data.mjs",
+    "bot:dev": "tsx bot/main.ts --mock --cli",
+    "bot:start": "tsx bot/main.ts --cloud",
+    "bot:test": "vitest run bot"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -29,10 +32,12 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.54.0",
     "motion": "^13.3.0",
+    "pdfkit": "^0.17.2",
     "postprocessing": "6.39.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "three": "^0.186.0",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },
@@ -41,6 +46,7 @@
     "@tailwindcss/vite": "^4",
     "@types/d3-geo": "^3.1.1",
     "@types/node": "^22",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.186.0",
@@ -58,6 +64,7 @@
     "topojson-client": "^3.1.0",
     "typescript": "^5",
     "typescript-eslint": "^8.74.0",
+    "unpdf": "^1.9.1",
     "vite": "^7.1.0",
     "vitest": "^5.0.3",
     "world-atlas": "^2.0.2"

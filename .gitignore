@@ -45,3 +45,6 @@ Thumbs.db
 
 # Python bytecode (scripts/earth-textures)
 __pycache__/
+
+# WhatsApp bot: mock transcripts and PDFs (bot/out), and anything else it writes locally.
+bot/out/

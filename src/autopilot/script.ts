@@ -67,6 +67,11 @@ export interface Script {
   plan: Plan;
   steps: Step[];
   requests: Partial<Record<GateId, GateRequest>>;
+  /**
+   * The matching query each gate ran, so a caller can list the same stage's alternates
+   * and say why a partner fits (whyRecommended) without rebuilding the query.
+   */
+  queries?: Partial<Record<GateId, MatchQuery>>;
 }
 
 const CATEGORY_NAME: Record<ShipmentIntent['cargoCategory'], string> = {
@@ -89,6 +94,7 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
   const report = evaluate(intent, answers, { profile: DEMO_EXPORTER, drafted: new Set(['invoice', 'packing']) });
   const steps: Step[] = [];
   const requests: Script['requests'] = {};
+  const queries: NonNullable<Script['queries']> = {};
   const units = plan.units;
   const trucks = units.kind === 'container20' ? units.count : 0;
   const unitLine = describeUnits(units);
@@ -107,7 +113,8 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
     if (s) steps.push({ kind: 'chapter', stage, title: s.title });
     return !!s;
   };
-  const gate = (request: GateRequest) => {
+  const gate = (request: GateRequest, query: MatchQuery) => {
+    queries[request.gate] = query;
     // Nobody in the demo directory covers this leg: say so, and ask for no approval to send to no one.
     if (!request.recipients.length) {
       steps.push({ kind: 'narrate', text: `${request.title}: no partner in the demo directory covers this yet, so nothing is sent for this stage.` });
@@ -205,7 +212,7 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
       rag: report.rag,
       licenceFlag: report.licenceFlag,
       costRange: range(cover.allocations.map((a) => ({ id: a.provider.id, n: a.units })), 'per truck, indicative demo range'),
-    });
+    }, q);
     steps.push({ kind: 'connector', id: 'road_checks', gate: 'first_mile' });
   }
 
@@ -215,7 +222,8 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
     steps.push({ kind: 'type', target: T.partners.from, text: placeLine(pol), label: 'Port' });
     const caps: Capability[] = ['export_clearance', ...(controlled ? (['defence_scomet'] as Capability[]) : []), 'aeo'];
     need(caps);
-    const top = match({ categories: ['customs_broker'], covers: [pol?.locode ?? 'INNSA'], needs: caps }).slice(0, 2);
+    const q: MatchQuery = { categories: ['customs_broker'], covers: [pol?.locode ?? 'INNSA'], needs: caps };
+    const top = match(q).slice(0, 2);
     pick(top.map((m) => m.provider.id));
     gate({
       gate: 'export_customs',
@@ -234,14 +242,15 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
       rag: report.rag,
       licenceFlag: report.licenceFlag,
       costRange: range(top.map((m) => ({ id: m.provider.id, n: 1 })), 'per shipment, both brokers, indicative demo range'),
-    });
+    }, q);
   }
 
   /* 5 · Ocean ------------------------------------------------------------------------ */
   if (chapter('ocean')) {
     const lane = `${pol?.locode ?? 'INNSA'}-${pod?.locode ?? 'FRLEH'}`;
     const caps: Capability[] = ['restricted_cargo', ...(explosives ? (['imdg_class1'] as Capability[]) : []), ...(oog ? (['breakbulk_roro'] as Capability[]) : [])];
-    const ranked = match({ categories: ['forwarder', 'shipping_line'], covers: [lane], needs: controlled ? caps : caps.filter((c) => c !== 'restricted_cargo') });
+    const q: MatchQuery = { categories: ['forwarder', 'shipping_line'], covers: [lane], needs: controlled ? caps : caps.filter((c) => c !== 'restricted_cargo') };
+    const ranked = match(q);
     // Ask a carrier directly as well as forwarders: if no line made the top three, the best line takes the third place.
     const bestLine = ranked.find((m) => m.provider.category === 'shipping_line');
     const top3 = ranked.slice(0, 3);
@@ -276,7 +285,7 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
       rag: report.rag,
       licenceFlag: report.licenceFlag,
       costRange: range(top.map((m) => ({ id: m.provider.id, n: Math.max(1, trucks) })), `${oog ? 'shipment' : 'per container'}, across the three, indicative demo range`),
-    });
+    }, q);
     if (lines) steps.push({ kind: 'connector', id: 'email', gate: 'ocean' });
   }
 
@@ -287,7 +296,8 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
       steps.push({ kind: 'type', target: T.partners.from, text: placeLine(pod), label: 'Port' });
       const caps: Capability[] = ['import_clearance', ...(controlled ? (['defence_import'] as Capability[]) : [])];
       need(caps);
-      const top = match({ categories: ['customs_broker'], covers: [pod?.locode ?? 'FRLEH'], needs: caps }).slice(0, 2);
+      const q: MatchQuery = { categories: ['customs_broker'], covers: [pod?.locode ?? 'FRLEH'], needs: caps };
+      const top = match(q).slice(0, 2);
       pick(top.map((m) => m.provider.id));
       gate({
         gate: 'import_customs',
@@ -305,7 +315,7 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
         rag: report.rag,
         licenceFlag: report.licenceFlag,
         costRange: range(top.map((m) => ({ id: m.provider.id, n: 1 })), 'per shipment, both brokers, indicative demo range'),
-      });
+      }, q);
     }
     if (intent.services.includes('on_carriage') && plan.onCarriage) {
       const barge = plan.onCarriage === 'inland_waterway_seine';
@@ -317,7 +327,8 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
       steps.push({ kind: 'type', target: T.partners.to, text: to, label: 'To' });
       const caps: Capability[] = barge ? ['barge'] : [oog ? 'odc_trailer' : 'container_20ft'];
       need(caps);
-      const found = match({ ...queryFor(barge ? 'barge' : 'transporter', { from: placeLine(pod), to, needs: caps, quantity: '' }), prefers: controlled ? ['secure', 'secure_escort'] : [] });
+      const q: MatchQuery = { ...queryFor(barge ? 'barge' : 'transporter', { from: placeLine(pod), to, needs: caps, quantity: '' }), prefers: controlled ? ['secure', 'secure_escort'] : [] };
+      const found = match(q);
       const chosen = barge ? found.slice(0, 1).map((m) => ({ id: m.provider.id, n: 1 })) : coverCapacity(found, trucks || 8).allocations.map((a) => ({ id: a.provider.id, n: a.units }));
       pick(chosen.map((c) => c.id));
       gate({
@@ -336,7 +347,7 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
         rag: report.rag,
         licenceFlag: report.licenceFlag,
         costRange: range(chosen, barge ? 'per barge, indicative demo range' : 'per truck, indicative demo range'),
-      });
+      }, q);
     }
   }
 
@@ -349,7 +360,8 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
     need(caps);
     steps.push({ kind: 'type', target: T.partners.quantity, text: String(plan.tonnes), label: 'Tonnes' });
     // The same query the directory runs on what was just typed, so every pick is a card on screen.
-    const top = match(queryFor('warehouse', { from: '', to: region, needs: caps, quantity: String(plan.tonnes) })).slice(0, 2);
+    const q = queryFor('warehouse', { from: '', to: region, needs: caps, quantity: String(plan.tonnes) });
+    const top = match(q).slice(0, 2);
     pick(top.map((m) => m.provider.id));
     const months = Math.max(1, Math.ceil((intent.warehousing?.durationDays ?? answers.warehouseDays ?? 30) / 30));
     gate({
@@ -367,7 +379,7 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
       rag: report.rag,
       licenceFlag: report.licenceFlag,
       costRange: range(top.slice(0, 1).map((m) => ({ id: m.provider.id, n: plan.tonnes * months })), `per tonne-month × ${months} month${months === 1 ? '' : 's'}, indicative demo range`),
-    });
+    }, q);
   }
 
   /* 8 · Wrap-up ---------------------------------------------------------------------- */
@@ -380,7 +392,7 @@ export function buildScript(intent: ShipmentIntent, answers: Answers = {}): Scri
   });
   steps.push({ kind: 'internal', target: T.summary.open, label: 'Mission summary' });
 
-  return { intent, plan, steps, requests };
+  return { intent, plan, steps, requests, queries };
 }
 
 /** Every send must follow an approve with the same gate. Returns the offending index, or -1. */

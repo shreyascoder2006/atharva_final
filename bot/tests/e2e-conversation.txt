@@ -1,0 +1,18 @@
+# End-to-end conversation for the mock transport: synthetic senders, one message per line.
+#   npm run bot:dev < bot/tests/e2e-conversation.txt
+# Writes bot/out/transcript.md and bot/out/OneShipment-<ref>.pdf. Nothing leaves the machine.
+# "@from" switches between two synthetic senders (each is allowed 10 messages a minute).
+@from 919800000001
+hi
+what's the weather in Mumbai today?
+1000 t defence equipment from Pune to Le Havre by sea, need a warehouse near the factory
+Vehicles
+yes, standard containers
+no
+FOB, ready 15 Jan
+more options for ocean
+resend pdf
+@from 919800000002
+Pune se Hamburg tak 500 ton steel pipes bhejna hai, ship se
+report
+thank you

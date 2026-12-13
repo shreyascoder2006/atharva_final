@@ -52,11 +52,25 @@ function singular(phrase: string): string {
 
 export function parseCommodity(text: string): string | null {
   const t = text.toLowerCase().replace(/\s+/g, ' ');
-  const m =
-    /\b(?:export|ship|send|move|import|transport)\s+(?:(?:about|around|approx\.?|roughly)\s+)?(?:[\d.,]+\s*[a-z]+\s+(?:of\s+)?)?(?:my\s+|our\s+|the\s+)?([a-z][a-z -]*?)\s+(?:to|from|by|via|for|into|out)\b/.exec(t);
-  if (!m) return null;
-  const phrase = m[1].replace(/\b(goods|materials|cargo|stuff)\b$/, (w) => w).trim();
-  if (!phrase || /^(goods|materials|cargo|it|them)$/.test(phrase)) return null;
+  // Where the cargo's name ends: a direction, a "where it is now" word, or the end of the clause.
+  const END = String.raw`(?=\s+(?:to|from|by|via|for|into|out|in|at|ready|near|lying|stored|currently|which|that|loaded|packed|worth)\b|\s*[,.;!?]|\s*$)`;
+  const ART = String.raw`(?:my\s+|our\s+|the\s+|a\s+|an\s+|some\s+)?`;
+  // The cargo never starts with a direction or a time word: "we have been exporting for eleven years".
+  const NOT_CARGO = String.raw`(?!(?:to|from|by|via|for|into|out|in|at|since|over|every|each|regularly|monthly|weekly|yearly|abroad|overseas)\b)`;
+  const m = new RegExp(String.raw`\b(?:export|ship|send|move|import|transport)\s+(?:(?:about|around|approx\.?|roughly)\s+)?(?:[\d.,]+\s*[a-z]+\s+(?:of\s+)?)?${ART}${NOT_CARGO}([a-z][a-z -]*?)${END}`).exec(t);
+  // No verb: "1000 t defence equipment from Pune", "50 t of basmati rice, by sea", "800 t of spices ready in Kochi".
+  const bare = m ?? new RegExp(String.raw`(?:^|[\s,])[\d.,]+\s*(?:tonnes?|tons?|mt|t|kgs?|kilos?|kilograms?)\s+(?:of\s+)?${ART}(?!(?:to|from|by|via|for|into|out)\b)([a-z][a-z -]*?)${END}`).exec(t);
+  // Cargo first: "spare parts 40 t from Pune".
+  const lead = bare ? null : /^(?:(?:hi|hello|hey|please|pls)[,!.]?\s+)?([a-z][a-z -]{1,40}?)\s*[,:-]?\s+[\d.,]+\s*(?:tonnes?|tons?|mt|t|kgs?|kilos?|kilograms?)\b/.exec(t);
+  const hit = bare ?? (lead && !/^(i|we|need|want|ship|send|export|move|have|about|around|approx|total|only)\b/.test(lead[1]) ? lead : null);
+  if (!hit) return null;
+  let phrase = hit[1].replace(/\b(goods|materials|cargo|stuff)\b$/, (w) => w).trim();
+  // A place straight after the cargo is where it starts, not part of it: "300 t chemicals hyderabad to berlin".
+  const tail = findPlaces(phrase).find((h) => h.index + h.alias.length === phrase.length);
+  if (tail) phrase = phrase.slice(0, tail.index).trim();
+  if (!phrase || /^(goods|materials|cargo|it|them|stuff|things|something|containers?|boxes|box|shipment|consignment|load)$/.test(phrase)) return null;
+  // "send me money", "ship it to you": not cargo.
+  if (/^(me|us|you|him|her|them|it|this|that|money|cash|payment|a message|an email|email|message)\b/.test(phrase)) return null;
   return singular(phrase);
 }
 
@@ -117,10 +131,29 @@ export function locate(text: string): Located {
     else if (!destination) destination = toPlace(g, kind);
   }
 
+  // "rice Mundra to Rotterdam": a port named first, before any origin, is where the cargo starts.
+  if (!origin && exportPort && !exportPort.assumed && hits[0]?.place.locode === exportPort.locode) origin = toPlace(hits[0].place, 'port');
+  // "from Mundra to Rotterdam": cargo that starts at a port is loaded there.
+  if (origin?.kind === 'port' && !exportPort) {
+    const g = hits.find((h) => h.place.name === origin!.name)?.place;
+    if (g) exportPort = toPort(g, false);
+  }
+
   // "to Hamburg": a foreign port with no inland place after it is the destination too.
   if (!destination && importPort) {
     const g = hits.find((h) => h.place.locode === importPort!.locode)?.place;
     if (g) destination = toPlace(g, 'port');
+  }
+
+  // An inland origin is reached through its gateway port too, when the cargo leaves the country.
+  if (origin && !exportPort && origin.kind !== 'port' && destination && destination.country !== origin.country) {
+    const g = hits.find((h) => h.place.name === origin!.name)?.place;
+    const code = g?.gateway ?? g?.ports?.assumed;
+    const via = code ? BY_LOCODE[code] : null;
+    if (via) {
+      exportPort = toPort(via, true, g?.ports?.alternatives ?? []);
+      notes.push(`${origin.name} is inland: assumed ${via.name} (${via.locode}) as the port of loading.`);
+    }
   }
 
   // A foreign inland destination is reached through its gateway port.

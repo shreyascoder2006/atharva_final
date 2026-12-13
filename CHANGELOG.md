@@ -4,6 +4,36 @@ Notable changes to One Shipment, newest first. Commit hashes refer to `main` on 
 
 ## 2026-12-13
 
+### WhatsApp bot
+- **[`bot/`](docs/whatsapp-bot.md):** an exporter sends one WhatsApp message.
+  - The bot acknowledges within two seconds.
+  - It asks only for what is missing, one question at a time: three chips or fewer as reply buttons, four as a list, typed answers always accepted.
+  - It then sends the plan stage by stage, split at 4,096 characters only between stages, and the PDF `OneShipment-<ref>.pdf`.
+  - Follow-ups: *more options for <stage>*, *resend pdf*, *new*, *help*.
+- **Same answers as the web app:** the recommendation is `buildScript(intent, answers).requests`; alternates and reasons come from `match` and `whyRecommended`; compliance comes from `evaluate`. A test checks that the message and the PDF name exactly those partners.
+- **Rules first:**
+  - Typos, Hinglish ("Pune se Hamburg tak 500 ton … bhejna hai"), emoji, "50 containers" and "1k tons" are handled by rules.
+  - Claude, when available, only picks a label from a fixed list or fills an empty origin, destination, commodity or quantity. It never writes a reply.
+  - Without credentials the bot runs on rules alone.
+- **PDF:** pdfkit with DejaVu Sans embedded (₹, €, →, ×), about 60 KB.
+  - Contents: the brief, the route, the compliance status, partner cards with alternates, what is shared and withheld, documents, every rule with owner and next action, the contact sequence, and costs in each provider's currency.
+  - A footer on every page. Deterministic apart from the timestamp.
+- **Transports:**
+  - WhatsApp Cloud API: verify handshake, `X-Hub-Signature-256` checked in constant time, 200 at once then work in the background, statuses ignored, dedupe by message id, documents uploaded from memory.
+  - Mock: a CLI, `POST /dev/simulate`, and `bot/out/` transcripts.
+  - `/healthz` on both.
+- **Safety:**
+  - Replies only to the sender; phone numbers masked in logs; no message bodies in production logs.
+  - 10 messages a minute and 5 reports an hour per sender; a 2,000-character cap.
+  - Contacts are roles at fictional demo companies, never invented names, numbers or emails.
+- **Shared parser fixes:**
+  - Cargo without a verb ("1000 t defence equipment from Pune"), cargo first ("spare parts 40 t"), a place right after the cargo ("chemicals hyderabad to berlin"), and "ready in Kochi" are read correctly.
+  - "Send me money" is no longer cargo.
+  - A port named first is the origin ("rice Mundra to Rotterdam"), and cargo that starts at a port is loaded there ("from Mundra").
+  - Pune, Rajkot and Ahmedabad reach their gateway ports.
+  - `buildScript` now returns the matching query it used for each gate (`queries`).
+- 136 new tests (320 total). The Cloud API transport is not yet run against Meta.
+
 ### Synthetic data and ten autopilot scenarios
 - **Partner network:** 27 more fictional partners (72 in all), so briefs beyond the Paris demo find someone at every stage: truck fleets in Punjab, Rajasthan, Telangana, Vidarbha and Tamil Nadu and an owner-driver in Tirupur; hauliers in Hamburg, Berlin and Rotterdam; export brokers at Mundra and Chennai; import brokers at Hamburg, Rotterdam and Marseille-Fos; a Chennai forwarder and line; warehouses near Rotterdam, Hamburg, Rouen and Fos. The Paris demo's partners and truck split are unchanged.
 - **Places:** Jaipur, Ludhiana, Hyderabad, Nagpur, Coimbatore and Tirupur, with road distances, RTO series and GST state codes for the e-way bill, and Chennai's ICEGATE port code.

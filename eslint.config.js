@@ -32,6 +32,11 @@ export default tseslint.config(
     },
   },
   {
+    // The WhatsApp bot is a Node process, like server/.
+    files: ['bot/**/*.ts', 'server/**/*.ts'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
     // The Claude SDK and its credentials live on the server only.
     files: ['src/**/*.{ts,tsx}'],
     rules: {
